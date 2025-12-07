@@ -24,7 +24,5 @@ dist-ssr
 *.sw?
 
 # Large files (exceeding GitHub's 100MB limit)
-public/NewProject.glb
-public/ZLYY--1F-机电.glb
-public/ZT_05.glb
-public/test.glb
+# Ignore all .glb files in public directory
+public/**/*.glb
