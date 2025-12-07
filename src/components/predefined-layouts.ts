@@ -1,0 +1,49 @@
+import {
+    ComponentItemConfig,
+    ItemType,
+    LayoutConfig,
+    StackItemConfig,
+} from "golden-layout";
+
+const miniRowConfig: LayoutConfig = {
+    root: {
+        type: ItemType.row,
+        content: [
+            {
+                type: ItemType.column,
+                width: 15,
+                minWidth: 1,
+                content: [
+                    {
+                        type: "component",
+                        title: "构件筛选",
+                        header: { show: "top", popout: false },
+                        componentType: "ProjectViewComponent",
+                        componentState: {  },
+                        height: 50,
+                        isClosable: false
+                    },
+                    {
+                        type: "component",
+                        title: "构件信息",
+                        header: { show: "top", popout: false },
+                        componentType: "AttributeView",
+                        componentState: {  },
+                        isClosable: false
+                    }
+                ]
+            },
+            {
+                type: "component",
+                title: "模型展示",
+                header: { show: false },  // 隐藏标题
+                componentType: "View3D",
+                componentState: {  },
+            },
+        ],
+    },
+};
+
+export const prefinedLayouts = {
+    miniRow: miniRowConfig,
+}

@@ -1,0 +1,43 @@
+{
+  "name": "vite-project",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --open",
+    "build": "vue-tsc -b && vite build",
+    "build-only": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@amap/amap-jsapi-loader": "^1.0.1",
+    "@element-plus/icons-vue": "^2.3.1",
+    "@fortawesome/fontawesome-free": "^6.7.2",
+    "axios": "^1.7.4",
+    "core-js": "^3.8.3",
+    "d3": "^7.9.0",
+    "echarts": "^5.5.0",
+    "element-plus": "^2.7.7",
+    "element-resize-detector": "^1.2.4",
+    "fft-js": "^0.0.12",
+    "geo-three": "^0.1.14",
+    "golden-layout": "^2.3.0",
+    "gsap": "^3.12.1",
+    "less-loader": "^11.1.4",
+    "raphael": "^2.3.0",
+    "three": "^0.160.1",
+    "three-addons": "^1.2.0",
+    "three-text2d": "^0.6.0",
+    "vue": "^3.4.37",
+    "vue-router": "^4.4.3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.1.2",
+    "mitt": "^3.0.1",
+    "ts-loader": "^9.5.1",
+    "typescript": "^5.5.3",
+    "vite": "^5.4.1",
+    "vue-template-compiler": "^2.6.14",
+    "vue-tsc": "^2.0.29"
+  }
+}

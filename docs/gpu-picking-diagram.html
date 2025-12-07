@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPU Picking Pipeline - Technical Diagram</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Times New Roman', 'SimSun', serif;
+            background: #ffffff;
+            padding: 40px;
+            min-height: 100vh;
+        }
+
+        .diagram-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #ffffff;
+        }
+
+        .figure-title {
+            text-align: center;
+            font-size: 14px;
+            font-weight: normal;
+            margin-bottom: 30px;
+            color: #000;
+        }
+
+        .figure-title strong {
+            font-weight: bold;
+        }
+
+        /* Main Pipeline Container */
+        .pipeline-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        /* Section Headers */
+        .section-header {
+            font-size: 12px;
+            font-weight: bold;
+            color: #333;
+            padding: 6px 12px;
+            background: #f0f0f0;
+            border-left: 3px solid #333;
+            margin-bottom: 15px;
+        }
+
+        /* Flow Row */
+        .flow-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        /* Process Boxes */
+        .process-box {
+            background: #fff;
+            border: 1.5px solid #333;
+            padding: 12px 18px;
+            min-width: 140px;
+            text-align: center;
+            font-size: 11px;
+            position: relative;
+        }
+
+        .process-box.rounded {
+            border-radius: 20px;
+        }
+
+        .process-box.diamond {
+            transform: rotate(0deg);
+            clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+            width: 100px;
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .process-box.highlight {
+            background: #e8f4e8;
+            border-color: #2d5a2d;
+        }
+
+        .process-box.gpu {
+            background: #fff3e0;
+            border-color: #e65100;
+        }
+
+        .process-box.data {
+            background: #e3f2fd;
+            border-color: #1565c0;
+        }
+
+        /* Arrows */
+        .arrow {
+            display: flex;
+            align-items: center;
+            color: #333;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .arrow-down {
+            font-size: 24px;
+            text-align: center;
+            color: #333;
+            margin: 8px 0;
+        }
+
+        /* Color Encoding Section */
+        .encoding-section {
+            background: #fafafa;
+            border: 1px solid #ddd;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .encoding-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .encoding-panel {
+            background: #fff;
+            border: 1px solid #ccc;
+            padding: 15px;
+        }
+
+        .encoding-panel h4 {
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #eee;
+        }
+
+        /* Bit Layout */
+        .bit-layout {
+            display: flex;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+        }
+
+        .bit-group {
+            text-align: center;
+            flex: 1;
+        }
+
+        .bit-group .bits {
+            display: flex;
+            justify-content: center;
+            gap: 2px;
+            margin-bottom: 5px;
+        }
+
+        .bit-group .bit {
+            width: 18px;
+            height: 24px;
+            border: 1px solid #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            font-weight: bold;
+        }
+
+        .bit-group.red .bit { background: #ffcdd2; }
+        .bit-group.green .bit { background: #c8e6c9; }
+        .bit-group.blue .bit { background: #bbdefb; }
+
+        .bit-group .label {
+            font-size: 10px;
+            color: #666;
+            margin-top: 3px;
+        }
+
+        .bit-group .channel {
+            font-size: 11px;
+            font-weight: bold;
+            margin-top: 2px;
+        }
+
+        .bit-group.red .channel { color: #c62828; }
+        .bit-group.green .channel { color: #2e7d32; }
+        .bit-group.blue .channel { color: #1565c0; }
+
+        /* Formula */
+        .formula {
+            background: #f5f5f5;
+            padding: 12px 15px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            border-left: 3px solid #333;
+        }
+
+        .formula .equation {
+            margin: 5px 0;
+        }
+
+        /* Shader Code */
+        .shader-code {
+            background: #263238;
+            color: #aed581;
+            padding: 12px 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 10px;
+            border-radius: 3px;
+            overflow-x: auto;
+        }
+
+        .shader-code .keyword { color: #ce93d8; }
+        .shader-code .type { color: #4fc3f7; }
+        .shader-code .number { color: #f48fb1; }
+        .shader-code .comment { color: #78909c; }
+
+        /* Pipeline Diagram */
+        .pipeline-diagram {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 20px;
+        }
+
+        .pipeline-stage {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .stage-number {
+            width: 28px;
+            height: 28px;
+            background: #333;
+            color: #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .stage-content {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .stage-box {
+            background: #fff;
+            border: 1.5px solid #333;
+            padding: 10px 16px;
+            font-size: 11px;
+            min-width: 150px;
+            text-align: center;
+        }
+
+        .stage-box.input {
+            background: #e8f5e9;
+            border-color: #388e3c;
+        }
+
+        .stage-box.process {
+            background: #fff3e0;
+            border-color: #f57c00;
+        }
+
+        .stage-box.output {
+            background: #e3f2fd;
+            border-color: #1976d2;
+        }
+
+        .stage-box.gpu-stage {
+            background: #fce4ec;
+            border-color: #c2185b;
+        }
+
+        .stage-arrow {
+            color: #666;
+            font-size: 16px;
+        }
+
+        .stage-desc {
+            font-size: 10px;
+            color: #666;
+            flex: 1;
+        }
+
+        /* Connector Lines */
+        .connector {
+            width: 2px;
+            height: 20px;
+            background: #333;
+            margin-left: 13px;
+        }
+
+        /* Legend */
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #ddd;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 10px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 14px;
+            border: 1px solid #333;
+        }
+
+        /* Render Target Visualization */
+        .render-target-viz {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 40px;
+            margin: 20px 0;
+        }
+
+        .scene-preview {
+            width: 200px;
+            height: 150px;
+            border: 2px solid #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .scene-preview::before {
+            content: '';
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: #4caf50;
+            transform: rotate(45deg);
+            top: 30px;
+            left: 40px;
+        }
+
+        .scene-preview::after {
+            content: '';
+            position: absolute;
+            width: 50px;
+            height: 70px;
+            background: #2196f3;
+            border-radius: 50% 50% 0 0;
+            bottom: 20px;
+            right: 30px;
+        }
+
+        .scene-label {
+            position: absolute;
+            bottom: -25px;
+            font-size: 10px;
+            color: #333;
+            width: 100%;
+            text-align: center;
+        }
+
+        .picking-texture {
+            width: 80px;
+            height: 80px;
+            border: 2px solid #333;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            position: relative;
+        }
+
+        .picking-texture .pixel {
+            border: 0.5px solid #ccc;
+        }
+
+        .picking-texture .pixel:nth-child(1) { background: rgb(0, 0, 1); }
+        .picking-texture .pixel:nth-child(2) { background: rgb(0, 0, 1); }
+        .picking-texture .pixel:nth-child(3) { background: rgb(0, 0, 2); }
+        .picking-texture .pixel:nth-child(4) { background: rgb(0, 0, 2); }
+        .picking-texture .pixel:nth-child(5) { background: rgb(0, 0, 1); }
+        .picking-texture .pixel:nth-child(6) { background: rgb(0, 0, 1); }
+        .picking-texture .pixel:nth-child(7) { background: rgb(0, 0, 2); }
+        .picking-texture .pixel:nth-child(8) { background: rgb(0, 0, 2); }
+        .picking-texture .pixel:nth-child(9) { background: rgb(0, 0, 0); }
+        .picking-texture .pixel:nth-child(10) { background: rgb(0, 0, 1); }
+        .picking-texture .pixel:nth-child(11) { background: rgb(0, 0, 2); }
+        .picking-texture .pixel:nth-child(12) { background: rgb(0, 0, 0); }
+        .picking-texture .pixel:nth-child(13) { background: rgb(0, 0, 0); }
+        .picking-texture .pixel:nth-child(14) { background: rgb(0, 0, 0); }
+        .picking-texture .pixel:nth-child(15) { background: rgb(0, 0, 0); }
+        .picking-texture .pixel:nth-child(16) { background: rgb(0, 0, 0); }
+
+        .pixel-readout {
+            width: 60px;
+            height: 60px;
+            border: 3px solid #c62828;
+            background: rgb(0, 0, 2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .pixel-readout .value {
+            position: absolute;
+            bottom: -40px;
+            font-family: 'Courier New', monospace;
+            font-size: 10px;
+            white-space: nowrap;
+        }
+
+        .transform-arrow {
+            font-size: 30px;
+            color: #333;
+        }
+
+        /* Data Flow Diagram */
+        .data-flow {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            padding: 20px;
+            background: #fafafa;
+            border: 1px solid #ddd;
+        }
+
+        .data-flow-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .data-node {
+            background: #fff;
+            border: 1.5px solid #333;
+            padding: 8px 14px;
+            font-size: 10px;
+            min-width: 120px;
+            text-align: center;
+        }
+
+        .data-node.storage {
+            border-radius: 0;
+            background: #e8eaf6;
+            border-color: #3f51b5;
+        }
+
+        .data-node.attribute {
+            background: #fff8e1;
+            border-color: #ff8f00;
+        }
+
+        .data-node.shader {
+            background: #fce4ec;
+            border-color: #c2185b;
+            border-radius: 8px;
+        }
+
+        .flow-label {
+            font-size: 9px;
+            color: #666;
+            font-style: italic;
+        }
+
+        /* Sub-figure labels */
+        .subfig-label {
+            font-size: 11px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        /* Two column layout */
+        .two-column {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin: 20px 0;
+        }
+
+        .column {
+            background: #fafafa;
+            border: 1px solid #ddd;
+            padding: 15px;
+        }
+
+        /* Figure caption */
+        .figure-caption {
+            text-align: center;
+            font-size: 12px;
+            margin-top: 25px;
+            color: #333;
+        }
+
+        /* Print styles */
+        @media print {
+            body {
+                padding: 20px;
+            }
+
+            .diagram-container {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="diagram-container">
+        <div class="figure-title">
+            <strong>Fig. X.</strong> GPU-based Object Picking Pipeline Architecture
+        </div>
+
+        <!-- Main Pipeline Flow -->
+        <div class="pipeline-wrapper">
+
+            <!-- Part (a): Overall Pipeline -->
+            <div class="subfig-label">(a) GPU拾取整体流程</div>
+
+            <div class="pipeline-diagram">
+                <!-- Stage 1 -->
+                <div class="pipeline-stage">
+                    <div class="stage-number">1</div>
+                    <div class="stage-content">
+                        <div class="stage-box input">鼠标点击事件</div>
+                        <div class="stage-arrow">→</div>
+                        <div class="stage-box process">计算NDC坐标</div>
+                        <div class="stage-arrow">→</div>
+                        <div class="stage-box output">设置1×1视口</div>
+                    </div>
+                    <div class="stage-desc">坐标转换: screen → NDC</div>
+                </div>
+
+                <div class="connector"></div>
+
+                <!-- Stage 2 -->
+                <div class="pipeline-stage">
+                    <div class="stage-number">2</div>
+                    <div class="stage-content">
+                        <div class="stage-box input">WebGLRenderTarget</div>
+                        <div class="stage-arrow">→</div>
+                        <div class="stage-box gpu-stage">GPU渲染</div>
+                        <div class="stage-arrow">→</div>
+                        <div class="stage-box output">ID编码纹理</div>
+                    </div>
+                    <div class="stage-desc">拾取材质覆盖渲染</div>
+                </div>
+
+                <div class="connector"></div>
+
+                <!-- Stage 3 -->
+                <div class="pipeline-stage">
+                    <div class="stage-number">3</div>
+                    <div class="stage-content">
+                        <div class="stage-box input">读取像素 (RGBA)</div>
+                        <div class="stage-arrow">→</div>
+                        <div class="stage-box process">RGB解码</div>
+                        <div class="stage-arrow">→</div>
+                        <div class="stage-box output">元素ID</div>
+                    </div>
+                    <div class="stage-desc">readRenderTargetPixels</div>
+                </div>
+
+                <div class="connector"></div>
+
+                <!-- Stage 4 -->
+                <div class="pipeline-stage">
+                    <div class="stage-number">4</div>
+                    <div class="stage-content">
+                        <div class="stage-box input">ID → ElementData</div>
+                        <div class="stage-arrow">→</div>
+                        <div class="stage-box process">CPU光线追踪</div>
+                        <div class="stage-arrow">→</div>
+                        <div class="stage-box output">精确交点</div>
+                    </div>
+                    <div class="stage-desc">Map查询 + Raycaster</div>
+                </div>
+            </div>
+
+            <!-- Part (b): Color Encoding -->
+            <div class="encoding-section">
+                <div class="subfig-label">(b) 24位颜色-ID编码方案</div>
+
+                <div class="encoding-grid">
+                    <!-- Encoding Panel -->
+                    <div class="encoding-panel">
+                        <h4>编码过程 (GPU顶点着色器)</h4>
+
+                        <div class="bit-layout">
+                            <div class="bit-group red">
+                                <div class="bits">
+                                    <div class="bit">23</div>
+                                    <div class="bit">22</div>
+                                    <div class="bit">21</div>
+                                    <div class="bit">20</div>
+                                    <div class="bit">19</div>
+                                    <div class="bit">18</div>
+                                    <div class="bit">17</div>
+                                    <div class="bit">16</div>
+                                </div>
+                                <div class="channel">R通道</div>
+                                <div class="label">高8位</div>
+                            </div>
+                            <div class="bit-group green">
+                                <div class="bits">
+                                    <div class="bit">15</div>
+                                    <div class="bit">14</div>
+                                    <div class="bit">13</div>
+                                    <div class="bit">12</div>
+                                    <div class="bit">11</div>
+                                    <div class="bit">10</div>
+                                    <div class="bit">9</div>
+                                    <div class="bit">8</div>
+                                </div>
+                                <div class="channel">G通道</div>
+                                <div class="label">中8位</div>
+                            </div>
+                            <div class="bit-group blue">
+                                <div class="bits">
+                                    <div class="bit">7</div>
+                                    <div class="bit">6</div>
+                                    <div class="bit">5</div>
+                                    <div class="bit">4</div>
+                                    <div class="bit">3</div>
+                                    <div class="bit">2</div>
+                                    <div class="bit">1</div>
+                                    <div class="bit">0</div>
+                                </div>
+                                <div class="channel">B通道</div>
+                                <div class="label">低8位</div>
+                            </div>
+                        </div>
+
+                        <div class="shader-code">
+                            <span class="comment">// GLSL顶点着色器</span><br>
+                            <span class="type">float</span> r = <span class="type">float</span>((elementID >> <span class="number">16</span>) & <span class="number">0xFF</span>) / <span class="number">255.0</span>;<br>
+                            <span class="type">float</span> g = <span class="type">float</span>((elementID >> <span class="number">8</span>) & <span class="number">0xFF</span>) / <span class="number">255.0</span>;<br>
+                            <span class="type">float</span> b = <span class="type">float</span>((elementID >> <span class="number">0</span>) & <span class="number">0xFF</span>) / <span class="number">255.0</span>;<br>
+                            vpickColor = <span class="type">vec3</span>(r, g, b);
+                        </div>
+                    </div>
+
+                    <!-- Decoding Panel -->
+                    <div class="encoding-panel">
+                        <h4>解码过程 (CPU)</h4>
+
+                        <div class="formula">
+                            <div class="equation"><strong>输入:</strong> Uint8Array[R, G, B, A]</div>
+                            <div class="equation"><strong>公式:</strong> ID = (R << 16) | (G << 8) | B</div>
+                            <div class="equation"><strong>范围:</strong> 0 ~ 16,777,215 (2<sup>24</sup> - 1)</div>
+                        </div>
+
+                        <div class="shader-code">
+                            <span class="comment">// TypeScript解码</span><br>
+                            <span class="keyword">const</span> pixelBuffer = <span class="keyword">new</span> <span class="type">Uint8Array</span>(<span class="number">4</span>);<br>
+                            renderer.readRenderTargetPixels(<br>
+                            &nbsp;&nbsp;pickingTexture, <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>, <span class="number">1</span>, pixelBuffer<br>
+                            );<br>
+                            <span class="keyword">const</span> id = (pixelBuffer[<span class="number">0</span>] << <span class="number">16</span>) |<br>
+                            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(pixelBuffer[<span class="number">1</span>] << <span class="number">8</span>) |<br>
+                            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(pixelBuffer[<span class="number">2</span>]);
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Part (c): Render Target Visualization -->
+            <div class="two-column">
+                <div class="column">
+                    <div class="subfig-label">(c) 渲染目标可视化</div>
+                    <div class="render-target-viz">
+                        <div style="position: relative;">
+                            <div class="scene-preview"></div>
+                            <div class="scene-label">正常渲染场景</div>
+                        </div>
+                        <div class="transform-arrow">→</div>
+                        <div style="position: relative;">
+                            <div class="picking-texture">
+                                <div class="pixel"></div><div class="pixel"></div><div class="pixel"></div><div class="pixel"></div>
+                                <div class="pixel"></div><div class="pixel"></div><div class="pixel"></div><div class="pixel"></div>
+                                <div class="pixel"></div><div class="pixel"></div><div class="pixel"></div><div class="pixel"></div>
+                                <div class="pixel"></div><div class="pixel"></div><div class="pixel"></div><div class="pixel"></div>
+                            </div>
+                            <div class="scene-label">ID编码纹理</div>
+                        </div>
+                        <div class="transform-arrow">→</div>
+                        <div style="position: relative;">
+                            <div class="pixel-readout">
+                                <span style="color: #fff; font-size: 9px;">1×1</span>
+                            </div>
+                            <div class="pixel-readout value">[0, 0, 2, 255] → ID=2</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="column">
+                    <div class="subfig-label">(d) 数据结构映射</div>
+                    <div class="data-flow">
+                        <div class="data-flow-row">
+                            <div class="data-node storage">Map&lt;ID, ElementData&gt;</div>
+                        </div>
+                        <div class="data-flow-row">
+                            <span class="flow-label">allElementData</span>
+                            <span>↓</span>
+                        </div>
+                        <div class="data-flow-row">
+                            <div class="data-node attribute">elementID属性</div>
+                            <span>→</span>
+                            <div class="data-node shader">顶点着色器</div>
+                        </div>
+                        <div class="data-flow-row">
+                            <span class="flow-label">BufferAttribute</span>
+                            <span style="margin-left: 60px;">↓</span>
+                        </div>
+                        <div class="data-flow-row">
+                            <div class="data-node storage">ElementData</div>
+                            <span>←</span>
+                            <div class="data-node attribute">解码ID</div>
+                        </div>
+                        <div class="data-flow-row">
+                            <span class="flow-label" style="margin-left: 80px;">meshDatas → Raycaster</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Legend -->
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #e8f5e9; border-color: #388e3c;"></div>
+                    <span>输入数据</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #fff3e0; border-color: #f57c00;"></div>
+                    <span>处理阶段</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #e3f2fd; border-color: #1976d2;"></div>
+                    <span>输出结果</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #fce4ec; border-color: #c2185b;"></div>
+                    <span>GPU处理</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="figure-caption">
+            GPU拾取流程通过将元素ID编码为RGB颜色值，利用GPU并行渲染能力实现高效的对象拾取。
+            该方法支持最多16,777,215个独立元素的精确识别。
+        </div>
+    </div>
+</body>
+</html>

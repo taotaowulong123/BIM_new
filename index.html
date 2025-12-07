@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>结构健康监测系统</title>
+
+    <script>
+        (function () {
+            const baseWidth = 1920;
+            const baseHeight = 1080;
+            const realWidth = window.innerWidth;
+            const realHeight = window.innerHeight;
+            const scaleX = realWidth / baseWidth;
+            const scaleY = realHeight / baseHeight;
+            const scale = Math.min(scaleX, scaleY);
+            document.documentElement.style.setProperty('--scale-ratio', scale);
+        })();
+    </script>
+
+    <style>
+        :root {
+            --scale-ratio: 1;
+        }
+
+        [v-cloak] {
+            display: none !important;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: #03044a;
+            overflow: hidden;
+            height: 100%;
+            width: 100%;
+        }
+        body {
+            opacity: 0;
+            transition: opacity 0.2s ease-in-out;
+        }
+
+        #app {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+<div id="app" v-cloak></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

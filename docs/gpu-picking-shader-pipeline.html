@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPU Picking - Shader Pipeline & Performance Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Times New Roman', 'SimSun', serif;
+            background: #ffffff;
+            padding: 40px;
+        }
+
+        .diagram-container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .figure-title {
+            text-align: center;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+
+        .figure-title strong {
+            font-weight: bold;
+        }
+
+        .subfig-label {
+            font-size: 11px;
+            font-weight: bold;
+            text-align: center;
+            margin: 15px 0 10px 0;
+        }
+
+        /* Shader Pipeline */
+        .shader-pipeline {
+            display: flex;
+            justify-content: center;
+            align-items: stretch;
+            gap: 0;
+            margin: 20px 0;
+            position: relative;
+        }
+
+        .shader-stage {
+            background: #fff;
+            border: 1.5px solid #333;
+            padding: 15px;
+            width: 200px;
+            position: relative;
+        }
+
+        .shader-stage.vertex {
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            border-color: #2e7d32;
+        }
+
+        .shader-stage.rasterizer {
+            background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+            border-color: #ef6c00;
+        }
+
+        .shader-stage.fragment {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border-color: #1565c0;
+        }
+
+        .shader-stage.framebuffer {
+            background: linear-gradient(135deg, #fce4ec 0%, #f8bbd9 100%);
+            border-color: #c2185b;
+        }
+
+        .stage-title {
+            font-size: 11px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+        }
+
+        .stage-content {
+            font-size: 10px;
+            line-height: 1.6;
+        }
+
+        .code-snippet {
+            background: rgba(0,0,0,0.05);
+            padding: 6px 8px;
+            margin: 8px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 9px;
+            border-radius: 3px;
+        }
+
+        .io-label {
+            font-size: 9px;
+            color: #666;
+        }
+
+        .io-var {
+            font-family: 'Courier New', monospace;
+            font-size: 9px;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .pipeline-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            font-size: 24px;
+            color: #333;
+        }
+
+        /* Comparison Table */
+        .comparison-section {
+            margin: 30px 0;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        .comparison-table th,
+        .comparison-table td {
+            border: 1px solid #333;
+            padding: 10px 12px;
+            text-align: center;
+        }
+
+        .comparison-table th {
+            background: #f5f5f5;
+            font-weight: bold;
+        }
+
+        .comparison-table .method-col {
+            text-align: left;
+            font-weight: bold;
+        }
+
+        .comparison-table .highlight {
+            background: #e8f5e9;
+        }
+
+        .check { color: #2e7d32; font-weight: bold; }
+        .cross { color: #c62828; }
+        .partial { color: #f57c00; }
+
+        /* Complexity Analysis */
+        .complexity-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin: 20px 0;
+        }
+
+        .complexity-panel {
+            border: 1px solid #ddd;
+            padding: 15px;
+            background: #fafafa;
+        }
+
+        .complexity-panel h4 {
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .complexity-formula {
+            font-family: 'Times New Roman', serif;
+            font-size: 13px;
+            text-align: center;
+            padding: 15px;
+            background: #fff;
+            border: 1px solid #ddd;
+            margin: 10px 0;
+        }
+
+        .complexity-formula .var {
+            font-style: italic;
+        }
+
+        .complexity-desc {
+            font-size: 10px;
+            color: #666;
+            margin-top: 10px;
+        }
+
+        /* Algorithm Flow */
+        .algorithm-box {
+            background: #263238;
+            color: #fff;
+            padding: 15px 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 10px;
+            line-height: 1.8;
+            margin: 15px 0;
+        }
+
+        .algorithm-box .keyword { color: #ce93d8; }
+        .algorithm-box .comment { color: #78909c; }
+        .algorithm-box .function { color: #4fc3f7; }
+        .algorithm-box .number { color: #f48fb1; }
+        .algorithm-box .string { color: #aed581; }
+
+        /* Timeline Diagram */
+        .timeline-section {
+            margin: 25px 0;
+            padding: 20px;
+            background: #fafafa;
+            border: 1px solid #ddd;
+        }
+
+        .timeline {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .timeline-row {
+            display: flex;
+            align-items: center;
+            height: 35px;
+        }
+
+        .timeline-label {
+            width: 120px;
+            font-size: 10px;
+            font-weight: bold;
+            text-align: right;
+            padding-right: 15px;
+        }
+
+        .timeline-bar-container {
+            flex: 1;
+            height: 100%;
+            position: relative;
+            background: #eee;
+        }
+
+        .timeline-bar {
+            position: absolute;
+            height: 25px;
+            top: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            color: #fff;
+            font-weight: bold;
+        }
+
+        .timeline-bar.cpu { background: #1976d2; }
+        .timeline-bar.gpu { background: #c2185b; }
+        .timeline-bar.transfer { background: #7b1fa2; }
+        .timeline-bar.wait { background: #9e9e9e; }
+
+        .timeline-scale {
+            display: flex;
+            margin-left: 120px;
+            font-size: 9px;
+            color: #666;
+            border-top: 1px solid #999;
+            padding-top: 5px;
+        }
+
+        .timeline-scale span {
+            flex: 1;
+            text-align: center;
+        }
+
+        /* Memory Layout */
+        .memory-section {
+            margin: 20px 0;
+        }
+
+        .memory-layout {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            align-items: flex-start;
+        }
+
+        .memory-block {
+            text-align: center;
+        }
+
+        .memory-block h5 {
+            font-size: 10px;
+            margin-bottom: 10px;
+        }
+
+        .buffer-viz {
+            display: flex;
+            flex-direction: column;
+            border: 2px solid #333;
+        }
+
+        .buffer-row {
+            display: flex;
+        }
+
+        .buffer-cell {
+            width: 50px;
+            height: 30px;
+            border: 1px solid #666;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .buffer-cell.header {
+            background: #333;
+            color: #fff;
+            font-weight: bold;
+        }
+
+        .buffer-cell.id { background: #e3f2fd; }
+        .buffer-cell.pos { background: #fff3e0; }
+        .buffer-cell.normal { background: #e8f5e9; }
+
+        /* Legend */
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #ddd;
+            font-size: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 12px;
+            border: 1px solid #333;
+        }
+
+        .figure-caption {
+            text-align: center;
+            font-size: 11px;
+            margin-top: 25px;
+            color: #333;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="diagram-container">
+        <div class="figure-title">
+            <strong>Fig. X.</strong> GPU Picking Shader Pipeline and Performance Analysis
+        </div>
+
+        <!-- (a) Shader Pipeline -->
+        <div class="subfig-label">(a) GPU拾取着色器管线</div>
+        <div class="shader-pipeline">
+            <div class="shader-stage vertex">
+                <div class="stage-title">顶点着色器</div>
+                <div class="stage-content">
+                    <div class="io-label">输入:</div>
+                    <div class="io-var">attribute int elementID</div>
+                    <div class="code-snippet">
+                        r = (ID >> 16) & 0xFF<br>
+                        g = (ID >> 8) & 0xFF<br>
+                        b = ID & 0xFF
+                    </div>
+                    <div class="io-label">输出:</div>
+                    <div class="io-var">varying vec3 vpickColor</div>
+                </div>
+            </div>
+
+            <div class="pipeline-arrow">→</div>
+
+            <div class="shader-stage rasterizer">
+                <div class="stage-title">光栅化器</div>
+                <div class="stage-content">
+                    <div class="io-label">处理:</div>
+                    <div style="font-size: 10px; margin: 8px 0;">
+                        • 三角形裁剪<br>
+                        • 1×1视口投影<br>
+                        • 插值vpickColor<br>
+                        • 深度测试
+                    </div>
+                    <div class="code-snippet">
+                        setViewOffset(w,h,x,y,1,1)
+                    </div>
+                </div>
+            </div>
+
+            <div class="pipeline-arrow">→</div>
+
+            <div class="shader-stage fragment">
+                <div class="stage-title">片段着色器</div>
+                <div class="stage-content">
+                    <div class="io-label">输入:</div>
+                    <div class="io-var">varying vec3 vpickColor</div>
+                    <div class="code-snippet">
+                        gl_FragColor = vec4(<br>
+                        &nbsp;&nbsp;vpickColor,<br>
+                        &nbsp;&nbsp;gl_FragCoord.z<br>
+                        );
+                    </div>
+                    <div class="io-label">输出:</div>
+                    <div class="io-var">RGBA编码像素</div>
+                </div>
+            </div>
+
+            <div class="pipeline-arrow">→</div>
+
+            <div class="shader-stage framebuffer">
+                <div class="stage-title">帧缓冲</div>
+                <div class="stage-content">
+                    <div class="io-label">存储:</div>
+                    <div class="io-var">WebGLRenderTarget</div>
+                    <div class="code-snippet">
+                        尺寸: 1 × 1 像素<br>
+                        格式: RGBA8<br>
+                        深度: gl_FragCoord.z
+                    </div>
+                    <div class="io-label">读取:</div>
+                    <div class="io-var">Uint8Array[4]</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- (b) Performance Comparison -->
+        <div class="comparison-section">
+            <div class="subfig-label">(b) GPU拾取与传统方法性能对比</div>
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th style="width: 150px;">方法</th>
+                        <th>时间复杂度</th>
+                        <th>空间复杂度</th>
+                        <th>大规模场景</th>
+                        <th>精确度</th>
+                        <th>GPU加速</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="method-col">CPU光线追踪</td>
+                        <td>O(n)</td>
+                        <td>O(1)</td>
+                        <td class="cross">✗ 性能差</td>
+                        <td class="check">✓ 高</td>
+                        <td class="cross">✗</td>
+                    </tr>
+                    <tr>
+                        <td class="method-col">BVH加速</td>
+                        <td>O(log n)</td>
+                        <td>O(n)</td>
+                        <td class="partial">△ 中等</td>
+                        <td class="check">✓ 高</td>
+                        <td class="partial">△</td>
+                    </tr>
+                    <tr>
+                        <td class="method-col">八叉树</td>
+                        <td>O(log n)</td>
+                        <td>O(n)</td>
+                        <td class="partial">△ 中等</td>
+                        <td class="check">✓ 高</td>
+                        <td class="cross">✗</td>
+                    </tr>
+                    <tr class="highlight">
+                        <td class="method-col">GPU拾取 (本文)</td>
+                        <td><strong>O(1)*</strong></td>
+                        <td>O(n)</td>
+                        <td class="check"><strong>✓ 优秀</strong></td>
+                        <td class="check">✓ 高</td>
+                        <td class="check"><strong>✓</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+            <div style="font-size: 9px; color: #666; margin-top: 8px; text-align: center;">
+                * GPU拾取时间复杂度与场景复杂度无关，仅取决于单次渲染开销
+            </div>
+        </div>
+
+        <!-- (c) Complexity & Algorithm -->
+        <div class="complexity-grid">
+            <div class="complexity-panel">
+                <h4>复杂度分析</h4>
+                <div class="complexity-formula">
+                    <span class="var">T</span><sub>GPU</sub> = <span class="var">T</span><sub>render</sub> + <span class="var">T</span><sub>readback</sub> ≈ O(1)
+                </div>
+                <div class="complexity-formula">
+                    <span class="var">T</span><sub>CPU</sub> = Σ<sub><span class="var">i</span>=1</sub><sup><span class="var">n</span></sup> <span class="var">T</span><sub>intersect</sub>(<span class="var">mesh<sub>i</sub></span>) = O(<span class="var">n</span>)
+                </div>
+                <div class="complexity-desc">
+                    <strong>说明:</strong> GPU拾取的时间复杂度为常数级，因为GPU并行处理所有片元，
+                    而传统CPU光线追踪需要遍历每个网格进行相交测试。
+                </div>
+            </div>
+
+            <div class="complexity-panel">
+                <h4>混合策略伪代码</h4>
+                <div class="algorithm-box">
+                    <span class="keyword">function</span> <span class="function">hybridPick</span>(event):<br>
+                    &nbsp;&nbsp;<span class="comment">// 阶段1: GPU快速ID获取</span><br>
+                    &nbsp;&nbsp;id = <span class="function">gpuPick</span>(event.x, event.y)<br>
+                    &nbsp;&nbsp;<span class="keyword">if</span> id == <span class="number">0</span>: <span class="keyword">return</span> <span class="string">null</span><br>
+                    <br>
+                    &nbsp;&nbsp;<span class="comment">// 阶段2: 查找元素数据</span><br>
+                    &nbsp;&nbsp;element = elementMap.<span class="function">get</span>(id)<br>
+                    &nbsp;&nbsp;meshes = element.meshDatas<br>
+                    <br>
+                    &nbsp;&nbsp;<span class="comment">// 阶段3: CPU精确交点</span><br>
+                    &nbsp;&nbsp;<span class="keyword">return</span> <span class="function">raycaster</span>(meshes)
+                </div>
+            </div>
+        </div>
+
+        <!-- (d) Timeline -->
+        <div class="timeline-section">
+            <div class="subfig-label">(c) GPU拾取执行时序</div>
+            <div class="timeline">
+                <div class="timeline-row">
+                    <div class="timeline-label">CPU调用</div>
+                    <div class="timeline-bar-container">
+                        <div class="timeline-bar cpu" style="left: 0%; width: 15%;">设置视口</div>
+                        <div class="timeline-bar cpu" style="left: 70%; width: 20%;">读取像素</div>
+                        <div class="timeline-bar cpu" style="left: 92%; width: 8%;">解码</div>
+                    </div>
+                </div>
+                <div class="timeline-row">
+                    <div class="timeline-label">GPU渲染</div>
+                    <div class="timeline-bar-container">
+                        <div class="timeline-bar gpu" style="left: 15%; width: 50%;">并行渲染 (1×1 RenderTarget)</div>
+                    </div>
+                </div>
+                <div class="timeline-row">
+                    <div class="timeline-label">数据传输</div>
+                    <div class="timeline-bar-container">
+                        <div class="timeline-bar transfer" style="left: 65%; width: 5%;">4B</div>
+                    </div>
+                </div>
+            </div>
+            <div class="timeline-scale">
+                <span>0ms</span>
+                <span>0.5ms</span>
+                <span>1.0ms</span>
+                <span>1.5ms</span>
+                <span>2.0ms</span>
+            </div>
+        </div>
+
+        <!-- (e) Memory Layout -->
+        <div class="memory-section">
+            <div class="subfig-label">(d) 顶点缓冲区内存布局</div>
+            <div class="memory-layout">
+                <div class="memory-block">
+                    <h5>BufferGeometry属性</h5>
+                    <div class="buffer-viz">
+                        <div class="buffer-row">
+                            <div class="buffer-cell header">顶点</div>
+                            <div class="buffer-cell header">position</div>
+                            <div class="buffer-cell header">normal</div>
+                            <div class="buffer-cell header">elementID</div>
+                        </div>
+                        <div class="buffer-row">
+                            <div class="buffer-cell">v₀</div>
+                            <div class="buffer-cell pos">x,y,z</div>
+                            <div class="buffer-cell normal">nx,ny,nz</div>
+                            <div class="buffer-cell id">1</div>
+                        </div>
+                        <div class="buffer-row">
+                            <div class="buffer-cell">v₁</div>
+                            <div class="buffer-cell pos">x,y,z</div>
+                            <div class="buffer-cell normal">nx,ny,nz</div>
+                            <div class="buffer-cell id">1</div>
+                        </div>
+                        <div class="buffer-row">
+                            <div class="buffer-cell">v₂</div>
+                            <div class="buffer-cell pos">x,y,z</div>
+                            <div class="buffer-cell normal">nx,ny,nz</div>
+                            <div class="buffer-cell id">2</div>
+                        </div>
+                        <div class="buffer-row">
+                            <div class="buffer-cell">...</div>
+                            <div class="buffer-cell pos">...</div>
+                            <div class="buffer-cell normal">...</div>
+                            <div class="buffer-cell id">...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; align-items: center; font-size: 24px; padding: 0 20px;">→</div>
+
+                <div class="memory-block">
+                    <h5>着色器处理</h5>
+                    <div class="buffer-viz">
+                        <div class="buffer-row">
+                            <div class="buffer-cell header">ID</div>
+                            <div class="buffer-cell header">R</div>
+                            <div class="buffer-cell header">G</div>
+                            <div class="buffer-cell header">B</div>
+                        </div>
+                        <div class="buffer-row">
+                            <div class="buffer-cell">1</div>
+                            <div class="buffer-cell" style="background:#ffcdd2">0</div>
+                            <div class="buffer-cell" style="background:#c8e6c9">0</div>
+                            <div class="buffer-cell" style="background:#bbdefb">1</div>
+                        </div>
+                        <div class="buffer-row">
+                            <div class="buffer-cell">2</div>
+                            <div class="buffer-cell" style="background:#ffcdd2">0</div>
+                            <div class="buffer-cell" style="background:#c8e6c9">0</div>
+                            <div class="buffer-cell" style="background:#bbdefb">2</div>
+                        </div>
+                        <div class="buffer-row">
+                            <div class="buffer-cell">256</div>
+                            <div class="buffer-cell" style="background:#ffcdd2">0</div>
+                            <div class="buffer-cell" style="background:#c8e6c9">1</div>
+                            <div class="buffer-cell" style="background:#bbdefb">0</div>
+                        </div>
+                        <div class="buffer-row">
+                            <div class="buffer-cell">65536</div>
+                            <div class="buffer-cell" style="background:#ffcdd2">1</div>
+                            <div class="buffer-cell" style="background:#c8e6c9">0</div>
+                            <div class="buffer-cell" style="background:#bbdefb">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: #1976d2;"></div>
+                <span>CPU处理</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #c2185b;"></div>
+                <span>GPU处理</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #7b1fa2;"></div>
+                <span>数据传输</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #e3f2fd; border-color: #1565c0;"></div>
+                <span>elementID</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #fff3e0; border-color: #f57c00;"></div>
+                <span>position</span>
+            </div>
+        </div>
+
+        <div class="figure-caption">
+            GPU拾取着色器管线通过顶点属性传递元素ID，经GPU并行处理后输出到1×1帧缓冲。<br>
+            该方法实现O(1)时间复杂度的对象拾取，显著优于传统CPU遍历方法。
+        </div>
+    </div>
+</body>
+</html>

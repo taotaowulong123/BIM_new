@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPU Picking - Academic Figure</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Times New Roman', serif;
+            background: #fff;
+            padding: 40px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .figure {
+            width: 750px;
+        }
+
+        /* SVG styles */
+        svg {
+            display: block;
+        }
+
+        .box {
+            fill: #fff;
+            stroke: #000;
+            stroke-width: 1.2;
+        }
+
+        .box-filled {
+            fill: #e5e5e5;
+            stroke: #000;
+            stroke-width: 1.2;
+        }
+
+        .arrow-line {
+            stroke: #000;
+            stroke-width: 1;
+            fill: none;
+        }
+
+        .arrow-head {
+            fill: #000;
+        }
+
+        .text-label {
+            font-family: 'Times New Roman', serif;
+            font-size: 11px;
+            text-anchor: middle;
+        }
+
+        .text-small {
+            font-family: 'Times New Roman', serif;
+            font-size: 9px;
+            text-anchor: middle;
+            fill: #333;
+        }
+
+        .text-code {
+            font-family: 'Courier New', monospace;
+            font-size: 9px;
+        }
+
+        .text-sub {
+            font-family: 'Times New Roman', serif;
+            font-size: 10px;
+        }
+
+        .subfig-label {
+            font-family: 'Times New Roman', serif;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .dashed {
+            stroke-dasharray: 4,2;
+        }
+
+        .bracket {
+            stroke: #000;
+            stroke-width: 1;
+            fill: none;
+        }
+
+        /* Bit cells */
+        .bit-r { fill: #ccc; }
+        .bit-g { fill: #aaa; }
+        .bit-b { fill: #888; }
+        .bit-active { fill: #000; }
+    </style>
+</head>
+<body>
+    <div class="figure">
+        <svg width="750" height="520" viewBox="0 0 750 520">
+            <!-- (a) Pipeline -->
+            <text x="20" y="20" class="subfig-label">(a)</text>
+
+            <!-- Pipeline boxes -->
+            <rect x="30" y="35" width="70" height="40" class="box"/>
+            <text x="65" y="52" class="text-label">鼠标事件</text>
+            <text x="65" y="65" class="text-small">(x, y)</text>
+
+            <!-- Arrow 1 -->
+            <line x1="100" y1="55" x2="125" y2="55" class="arrow-line"/>
+            <polygon points="125,55 120,52 120,58" class="arrow-head"/>
+
+            <rect x="130" y="35" width="70" height="40" class="box"/>
+            <text x="165" y="52" class="text-label">坐标变换</text>
+            <text x="165" y="65" class="text-small">NDC</text>
+
+            <!-- Arrow 2 -->
+            <line x1="200" y1="55" x2="225" y2="55" class="arrow-line"/>
+            <polygon points="225,55 220,52 220,58" class="arrow-head"/>
+
+            <!-- GPU region bracket -->
+            <path d="M 235 25 L 235 30 L 430 30 L 430 25" class="bracket"/>
+            <text x="332" y="22" class="text-small">GPU</text>
+
+            <rect x="235" y="35" width="85" height="40" class="box-filled"/>
+            <text x="277" y="52" class="text-label">渲染1×1像素</text>
+            <text x="277" y="65" class="text-small">RenderTarget</text>
+
+            <!-- Arrow 3 -->
+            <line x1="320" y1="55" x2="345" y2="55" class="arrow-line"/>
+            <polygon points="345,55 340,52 340,58" class="arrow-head"/>
+
+            <rect x="350" y="35" width="75" height="40" class="box-filled"/>
+            <text x="387" y="52" class="text-label">ID→RGB</text>
+            <text x="387" y="65" class="text-small">Fragment</text>
+
+            <!-- Arrow 4 -->
+            <line x1="425" y1="55" x2="450" y2="55" class="arrow-line"/>
+            <polygon points="450,55 445,52 445,58" class="arrow-head"/>
+
+            <rect x="455" y="35" width="70" height="40" class="box"/>
+            <text x="490" y="52" class="text-label">像素回读</text>
+            <text x="490" y="65" class="text-small">4 bytes</text>
+
+            <!-- Arrow 5 -->
+            <line x1="525" y1="55" x2="550" y2="55" class="arrow-line"/>
+            <polygon points="550,55 545,52 545,58" class="arrow-head"/>
+
+            <rect x="555" y="35" width="70" height="40" class="box"/>
+            <text x="590" y="52" class="text-label">RGB→ID</text>
+            <text x="590" y="65" class="text-small">解码</text>
+
+            <!-- Arrow 6 -->
+            <line x1="625" y1="55" x2="650" y2="55" class="arrow-line"/>
+            <polygon points="650,55 645,52 645,58" class="arrow-head"/>
+
+            <rect x="655" y="35" width="70" height="40" class="box"/>
+            <text x="690" y="52" class="text-label">元素查询</text>
+            <text x="690" y="65" class="text-small">Map</text>
+
+            <!-- (b) Encoding -->
+            <text x="20" y="115" class="subfig-label">(b)</text>
+
+            <!-- 24-bit layout -->
+            <text x="80" y="140" class="text-sub" text-anchor="end">ID = 65793:</text>
+
+            <!-- R byte -->
+            <g transform="translate(95, 125)">
+                <rect x="0" y="0" width="14" height="20" class="bit-r" stroke="#000" stroke-width="0.5"/>
+                <rect x="14" y="0" width="14" height="20" class="bit-r" stroke="#000" stroke-width="0.5"/>
+                <rect x="28" y="0" width="14" height="20" class="bit-r" stroke="#000" stroke-width="0.5"/>
+                <rect x="42" y="0" width="14" height="20" class="bit-r" stroke="#000" stroke-width="0.5"/>
+                <rect x="56" y="0" width="14" height="20" class="bit-r" stroke="#000" stroke-width="0.5"/>
+                <rect x="70" y="0" width="14" height="20" class="bit-r" stroke="#000" stroke-width="0.5"/>
+                <rect x="84" y="0" width="14" height="20" class="bit-r" stroke="#000" stroke-width="0.5"/>
+                <rect x="98" y="0" width="14" height="20" class="bit-active" stroke="#000" stroke-width="0.5"/>
+                <text x="7" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="21" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="35" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="49" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="63" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="77" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="91" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="105" y="14" class="text-code" font-size="8" fill="#fff">1</text>
+                <text x="56" y="35" class="text-small">R (bit 23-16)</text>
+            </g>
+
+            <!-- G byte -->
+            <g transform="translate(215, 125)">
+                <rect x="0" y="0" width="14" height="20" class="bit-g" stroke="#000" stroke-width="0.5"/>
+                <rect x="14" y="0" width="14" height="20" class="bit-g" stroke="#000" stroke-width="0.5"/>
+                <rect x="28" y="0" width="14" height="20" class="bit-g" stroke="#000" stroke-width="0.5"/>
+                <rect x="42" y="0" width="14" height="20" class="bit-g" stroke="#000" stroke-width="0.5"/>
+                <rect x="56" y="0" width="14" height="20" class="bit-g" stroke="#000" stroke-width="0.5"/>
+                <rect x="70" y="0" width="14" height="20" class="bit-g" stroke="#000" stroke-width="0.5"/>
+                <rect x="84" y="0" width="14" height="20" class="bit-g" stroke="#000" stroke-width="0.5"/>
+                <rect x="98" y="0" width="14" height="20" class="bit-active" stroke="#000" stroke-width="0.5"/>
+                <text x="7" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="21" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="35" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="49" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="63" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="77" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="91" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="105" y="14" class="text-code" font-size="8" fill="#fff">1</text>
+                <text x="56" y="35" class="text-small">G (bit 15-8)</text>
+            </g>
+
+            <!-- B byte -->
+            <g transform="translate(335, 125)">
+                <rect x="0" y="0" width="14" height="20" class="bit-b" stroke="#000" stroke-width="0.5"/>
+                <rect x="14" y="0" width="14" height="20" class="bit-b" stroke="#000" stroke-width="0.5"/>
+                <rect x="28" y="0" width="14" height="20" class="bit-b" stroke="#000" stroke-width="0.5"/>
+                <rect x="42" y="0" width="14" height="20" class="bit-b" stroke="#000" stroke-width="0.5"/>
+                <rect x="56" y="0" width="14" height="20" class="bit-b" stroke="#000" stroke-width="0.5"/>
+                <rect x="70" y="0" width="14" height="20" class="bit-b" stroke="#000" stroke-width="0.5"/>
+                <rect x="84" y="0" width="14" height="20" class="bit-b" stroke="#000" stroke-width="0.5"/>
+                <rect x="98" y="0" width="14" height="20" class="bit-active" stroke="#000" stroke-width="0.5"/>
+                <text x="7" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="21" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="35" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="49" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="63" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="77" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="91" y="14" class="text-code" font-size="8" fill="#000">0</text>
+                <text x="105" y="14" class="text-code" font-size="8" fill="#fff">1</text>
+                <text x="56" y="35" class="text-small">B (bit 7-0)</text>
+            </g>
+
+            <!-- Formulas -->
+            <text x="500" y="130" class="text-sub">编码: </text>
+            <text x="500" y="145" class="text-code">r = (id >> 16) & 0xFF</text>
+            <text x="500" y="158" class="text-code">g = (id >> 8) & 0xFF</text>
+            <text x="500" y="171" class="text-code">b = id & 0xFF</text>
+
+            <text x="630" y="130" class="text-sub">解码: </text>
+            <text x="630" y="145" class="text-code">id = (r << 16)</text>
+            <text x="630" y="158" class="text-code">   | (g << 8)</text>
+            <text x="630" y="171" class="text-code">   | b</text>
+
+            <!-- (c) Visualization -->
+            <text x="20" y="210" class="subfig-label">(c)</text>
+
+            <!-- Scene -->
+            <rect x="40" y="225" width="120" height="90" class="box"/>
+            <rect x="60" y="245" width="40" height="35" fill="#999" stroke="#000" stroke-width="1"/>
+            <rect x="95" y="265" width="45" height="30" fill="#666" stroke="#000" stroke-width="1"/>
+            <!-- Click point -->
+            <circle cx="75" cy="260" r="6" fill="none" stroke="#000" stroke-width="1.5"/>
+            <circle cx="75" cy="260" r="2" fill="#000"/>
+            <text x="100" y="330" class="text-small">场景</text>
+
+            <!-- Arrow -->
+            <line x1="170" y1="270" x2="210" y2="270" class="arrow-line"/>
+            <polygon points="210,270 205,267 205,273" class="arrow-head"/>
+            <text x="190" y="260" class="text-small">渲染</text>
+
+            <!-- ID Buffer -->
+            <g transform="translate(220, 225)">
+                <rect x="0" y="0" width="120" height="90" class="box"/>
+                <!-- Pixels representing IDs -->
+                <g fill="#333">
+                    <rect x="10" y="15" width="22" height="18"/>
+                    <rect x="32" y="15" width="22" height="18"/>
+                    <rect x="10" y="33" width="22" height="18"/>
+                    <rect x="32" y="33" width="22" height="18"/>
+                    <rect x="10" y="51" width="22" height="18"/>
+                </g>
+                <g fill="#666">
+                    <rect x="54" y="15" width="22" height="18"/>
+                    <rect x="76" y="15" width="22" height="18"/>
+                    <rect x="54" y="33" width="22" height="18"/>
+                    <rect x="76" y="33" width="22" height="18"/>
+                    <rect x="98" y="33" width="12" height="18"/>
+                    <rect x="54" y="51" width="22" height="18"/>
+                    <rect x="76" y="51" width="22" height="18"/>
+                </g>
+                <!-- Selected pixel highlight -->
+                <rect x="10" y="33" width="22" height="18" fill="none" stroke="#000" stroke-width="2"/>
+            </g>
+            <text x="280" y="330" class="text-small">ID缓冲</text>
+
+            <!-- Arrow -->
+            <line x1="350" y1="270" x2="390" y2="270" class="arrow-line"/>
+            <polygon points="390,270 385,267 385,273" class="arrow-head"/>
+            <text x="370" y="260" class="text-small">采样</text>
+
+            <!-- 1x1 readout -->
+            <rect x="400" y="245" width="50" height="50" class="box"/>
+            <rect x="410" y="255" width="30" height="30" fill="#333" stroke="#000" stroke-width="1"/>
+            <text x="425" y="330" class="text-small">1×1</text>
+
+            <!-- Arrow -->
+            <line x1="460" y1="270" x2="500" y2="270" class="arrow-line"/>
+            <polygon points="500,270 495,267 495,273" class="arrow-head"/>
+            <text x="480" y="260" class="text-small">解码</text>
+
+            <!-- Result -->
+            <rect x="510" y="245" width="80" height="50" class="box"/>
+            <text x="550" y="268" class="text-label">ID = 1</text>
+            <text x="550" y="283" class="text-small">Object A</text>
+            <text x="550" y="330" class="text-small">结果</text>
+
+            <!-- (d) Comparison Table -->
+            <text x="20" y="365" class="subfig-label">(d)</text>
+
+            <!-- Table -->
+            <g transform="translate(40, 375)">
+                <!-- Header -->
+                <rect x="0" y="0" width="120" height="25" fill="#e5e5e5" stroke="#000" stroke-width="1"/>
+                <rect x="120" y="0" width="90" height="25" fill="#e5e5e5" stroke="#000" stroke-width="1"/>
+                <rect x="210" y="0" width="90" height="25" fill="#e5e5e5" stroke="#000" stroke-width="1"/>
+                <rect x="300" y="0" width="90" height="25" fill="#e5e5e5" stroke="#000" stroke-width="1"/>
+
+                <text x="60" y="17" class="text-label">方法</text>
+                <text x="165" y="17" class="text-label">时间复杂度</text>
+                <text x="255" y="17" class="text-label">GPU加速</text>
+                <text x="345" y="17" class="text-label">可扩展性</text>
+
+                <!-- Row 1 -->
+                <rect x="0" y="25" width="120" height="22" class="box"/>
+                <rect x="120" y="25" width="90" height="22" class="box"/>
+                <rect x="210" y="25" width="90" height="22" class="box"/>
+                <rect x="300" y="25" width="90" height="22" class="box"/>
+
+                <text x="60" y="40" class="text-small">CPU Raycasting</text>
+                <text x="165" y="40" class="text-label" font-style="italic">O(n)</text>
+                <text x="255" y="40" class="text-small">×</text>
+                <text x="345" y="40" class="text-small">差</text>
+
+                <!-- Row 2 -->
+                <rect x="0" y="47" width="120" height="22" class="box"/>
+                <rect x="120" y="47" width="90" height="22" class="box"/>
+                <rect x="210" y="47" width="90" height="22" class="box"/>
+                <rect x="300" y="47" width="90" height="22" class="box"/>
+
+                <text x="60" y="62" class="text-small">BVH/Octree</text>
+                <text x="165" y="62" class="text-label" font-style="italic">O(log n)</text>
+                <text x="255" y="62" class="text-small">△</text>
+                <text x="345" y="62" class="text-small">中</text>
+
+                <!-- Row 3 (highlighted) -->
+                <rect x="0" y="69" width="120" height="22" fill="#e5e5e5" stroke="#000" stroke-width="1"/>
+                <rect x="120" y="69" width="90" height="22" fill="#e5e5e5" stroke="#000" stroke-width="1"/>
+                <rect x="210" y="69" width="90" height="22" fill="#e5e5e5" stroke="#000" stroke-width="1"/>
+                <rect x="300" y="69" width="90" height="22" fill="#e5e5e5" stroke="#000" stroke-width="1"/>
+
+                <text x="60" y="84" class="text-small" font-weight="bold">GPU Picking</text>
+                <text x="165" y="84" class="text-label" font-style="italic" font-weight="bold">O(1)</text>
+                <text x="255" y="84" class="text-small" font-weight="bold">✓</text>
+                <text x="345" y="84" class="text-small" font-weight="bold">优</text>
+            </g>
+
+            <!-- Specs -->
+            <g transform="translate(450, 375)">
+                <rect x="0" y="0" width="250" height="91" class="box"/>
+                <line x1="0" y1="25" x2="250" y2="25" stroke="#000" stroke-width="1"/>
+                <text x="125" y="17" class="text-label">技术规格</text>
+
+                <text x="15" y="45" class="text-sub">ID容量:</text>
+                <text x="140" y="45" class="text-code">2²⁴ - 1 = 16,777,215</text>
+
+                <text x="15" y="62" class="text-sub">渲染目标:</text>
+                <text x="140" y="62" class="text-code">1 × 1 × RGBA8</text>
+
+                <text x="15" y="79" class="text-sub">数据传输:</text>
+                <text x="140" y="79" class="text-code">4 bytes / pick</text>
+            </g>
+
+        </svg>
+    </div>
+</body>
+</html>

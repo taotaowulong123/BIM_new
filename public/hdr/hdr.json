@@ -1,0 +1,26 @@
+[
+  {
+    "id": 0,
+    "name": "大海日落",
+    "previewUrl": "hdr/kloppenheim_06_puresky/kloppenheim_06_puresky.png",
+    "hdrUrl": "hdr/kloppenheim_06_puresky/kloppenheim_06_puresky_2k.hdr"
+  },
+  {
+    "id": 1,
+    "name": "户外",
+    "previewUrl": "hdr/resting_place/resting_place.webp",
+    "hdrUrl": "hdr/resting_place/resting_place_2k.hdr"
+  },
+  {
+    "id": 2,
+    "name": "室内测试1",
+    "previewUrl": "hdr/poly_haven_studio/poly_haven_studio.webp",
+    "hdrUrl": "hdr/poly_haven_studio/poly_haven_studio_2k.hdr"
+  },
+  {
+    "id": 3,
+    "name": "草地测试1",
+    "previewUrl": "hdr/spaichingen_hill/spaichingen_hill.webp",
+    "hdrUrl": "hdr/spaichingen_hill/spaichingen_hill_2k.hdr"
+  }
+]

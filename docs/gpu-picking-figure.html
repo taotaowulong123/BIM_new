@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPU-based Object Picking Method</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Times New Roman', 'SimSun', serif;
+            background: #ffffff;
+            padding: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .figure-container {
+            width: 900px;
+            background: #fff;
+            border: 1px solid #000;
+            padding: 20px;
+        }
+
+        /* Main Layout */
+        .main-content {
+            display: flex;
+            gap: 20px;
+        }
+
+        /* Left: Pipeline Flow */
+        .pipeline-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .section-title {
+            font-size: 10px;
+            font-weight: bold;
+            color: #000;
+            margin-bottom: 5px;
+            padding-bottom: 3px;
+            border-bottom: 1px solid #000;
+        }
+
+        /* Pipeline Stages */
+        .stage {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stage-num {
+            width: 20px;
+            height: 20px;
+            background: #000;
+            color: #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .stage-box {
+            flex: 1;
+            border: 1.2px solid #000;
+            padding: 8px 10px;
+            font-size: 9px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stage-box.input { background: #f5f5f5; }
+        .stage-box.gpu { background: #e0e0e0; }
+        .stage-box.output { background: #fff; }
+
+        .stage-icon {
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .stage-content {
+            flex: 1;
+        }
+
+        .stage-label {
+            font-weight: bold;
+            margin-bottom: 2px;
+        }
+
+        .stage-detail {
+            font-size: 8px;
+            color: #444;
+            font-family: 'Courier New', monospace;
+        }
+
+        .connector {
+            width: 2px;
+            height: 6px;
+            background: #000;
+            margin-left: 9px;
+        }
+
+        /* Right: Encoding Section */
+        .encoding-section {
+            width: 320px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Bit Layout */
+        .bit-container {
+            background: #fafafa;
+            border: 1px solid #000;
+            padding: 10px;
+        }
+
+        .id-example {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 9px;
+        }
+
+        .id-label {
+            font-weight: bold;
+            width: 70px;
+        }
+
+        .id-value {
+            font-family: 'Courier New', monospace;
+            background: #fff;
+            padding: 2px 6px;
+            border: 1px solid #666;
+        }
+
+        .bit-layout {
+            display: flex;
+            justify-content: center;
+            margin: 10px 0;
+        }
+
+        .bit-group {
+            text-align: center;
+        }
+
+        .bit-group-label {
+            font-size: 8px;
+            font-weight: bold;
+            margin-bottom: 3px;
+        }
+
+        .bit-group.red .bit-group-label { color: #c00; }
+        .bit-group.green .bit-group-label { color: #060; }
+        .bit-group.blue .bit-group-label { color: #006; }
+
+        .bits {
+            display: flex;
+        }
+
+        .bit {
+            width: 11px;
+            height: 18px;
+            border: 1px solid #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 7px;
+            font-family: 'Courier New', monospace;
+            margin: 0 -0.5px;
+        }
+
+        .bit-group.red .bit { background: #ffcdd2; }
+        .bit-group.green .bit { background: #c8e6c9; }
+        .bit-group.blue .bit { background: #bbdefb; }
+
+        .channel-label {
+            font-size: 7px;
+            color: #666;
+            margin-top: 2px;
+        }
+
+        /* Formula Box */
+        .formula-box {
+            background: #fff;
+            border: 1px solid #000;
+            padding: 8px;
+        }
+
+        .formula-row {
+            display: flex;
+            gap: 15px;
+            font-size: 8px;
+            font-family: 'Courier New', monospace;
+            margin: 3px 0;
+        }
+
+        .formula-side {
+            flex: 1;
+        }
+
+        .formula-title {
+            font-weight: bold;
+            font-family: 'Times New Roman', serif;
+            margin-bottom: 3px;
+        }
+
+        /* Shader Visualization */
+        .shader-viz {
+            background: #263238;
+            color: #fff;
+            padding: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 8px;
+            line-height: 1.5;
+        }
+
+        .shader-viz .keyword { color: #c792ea; }
+        .shader-viz .type { color: #82aaff; }
+        .shader-viz .number { color: #f78c6c; }
+        .shader-viz .comment { color: #546e7a; }
+
+        /* Visual Demo */
+        .visual-demo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 10px;
+            background: #f5f5f5;
+            border: 1px solid #000;
+        }
+
+        .scene-box {
+            width: 90px;
+            height: 65px;
+            border: 1.5px solid #000;
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .scene-box::before {
+            content: '';
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            background: #4caf50;
+            top: 10px;
+            left: 15px;
+        }
+
+        .scene-box::after {
+            content: '';
+            position: absolute;
+            width: 30px;
+            height: 20px;
+            background: #2196f3;
+            bottom: 10px;
+            right: 10px;
+            border-radius: 3px;
+        }
+
+        .cursor-point {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border: 2px solid #c00;
+            border-radius: 50%;
+            top: 15px;
+            left: 20px;
+        }
+
+        .scene-label {
+            font-size: 7px;
+            text-align: center;
+            margin-top: 3px;
+        }
+
+        .demo-arrow {
+            font-size: 16px;
+            color: #000;
+        }
+
+        .id-texture {
+            width: 60px;
+            height: 45px;
+            border: 1.5px solid #000;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+        }
+
+        .id-pixel {
+            border: 0.5px solid #999;
+        }
+
+        .id-pixel.obj1 { background: rgb(0, 0, 1); }
+        .id-pixel.obj2 { background: rgb(0, 0, 2); }
+        .id-pixel.bg { background: rgb(0, 0, 0); }
+        .id-pixel.selected {
+            background: rgb(0, 0, 1);
+            box-shadow: inset 0 0 0 2px #c00;
+        }
+
+        .pixel-readout {
+            text-align: center;
+        }
+
+        .pixel-box {
+            width: 35px;
+            height: 35px;
+            border: 2px solid #c00;
+            background: rgb(0, 0, 1);
+            margin: 0 auto 3px;
+        }
+
+        .pixel-value {
+            font-size: 7px;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* Bottom: Performance Note */
+        .perf-note {
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid #000;
+            display: flex;
+            justify-content: space-between;
+            font-size: 8px;
+        }
+
+        .perf-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .perf-label {
+            font-weight: bold;
+        }
+
+        .perf-value {
+            font-family: 'Courier New', monospace;
+            background: #f0f0f0;
+            padding: 1px 4px;
+            border: 1px solid #999;
+        }
+
+        .perf-value.highlight {
+            background: #c8e6c9;
+            border-color: #388e3c;
+        }
+    </style>
+</head>
+<body>
+    <div class="figure-container">
+        <div class="main-content">
+            <!-- Left: Pipeline -->
+            <div class="pipeline-section">
+                <div class="section-title">(a) GPU拾取流程</div>
+
+                <div class="stage">
+                    <div class="stage-num">1</div>
+                    <div class="stage-box input">
+                        <div class="stage-content">
+                            <div class="stage-label">鼠标点击事件</div>
+                            <div class="stage-detail">screen(x,y) → NDC[-1,1]</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="connector"></div>
+
+                <div class="stage">
+                    <div class="stage-num">2</div>
+                    <div class="stage-box input">
+                        <div class="stage-content">
+                            <div class="stage-label">设置1×1像素视口</div>
+                            <div class="stage-detail">camera.setViewOffset(w,h,x,y,1,1)</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="connector"></div>
+
+                <div class="stage">
+                    <div class="stage-num">3</div>
+                    <div class="stage-box gpu">
+                        <div class="stage-content">
+                            <div class="stage-label">GPU渲染到RenderTarget</div>
+                            <div class="stage-detail">overrideMaterial = pickMaterial</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="connector"></div>
+
+                <div class="stage">
+                    <div class="stage-num">4</div>
+                    <div class="stage-box gpu">
+                        <div class="stage-content">
+                            <div class="stage-label">着色器ID→RGB编码</div>
+                            <div class="stage-detail">gl_FragColor = vec4(r,g,b,depth)</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="connector"></div>
+
+                <div class="stage">
+                    <div class="stage-num">5</div>
+                    <div class="stage-box output">
+                        <div class="stage-content">
+                            <div class="stage-label">读取像素并解码</div>
+                            <div class="stage-detail">ID = (R≪16)|(G≪8)|B</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="connector"></div>
+
+                <div class="stage">
+                    <div class="stage-num">6</div>
+                    <div class="stage-box output">
+                        <div class="stage-content">
+                            <div class="stage-label">查询ElementData</div>
+                            <div class="stage-detail">Map&lt;ID, Element&gt; → {mesh, point}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Encoding -->
+            <div class="encoding-section">
+                <div class="section-title">(b) 24位颜色编码</div>
+
+                <div class="bit-container">
+                    <div class="id-example">
+                        <span class="id-label">元素ID:</span>
+                        <span class="id-value">65793</span>
+                        <span style="color:#666;">= 0x010101</span>
+                    </div>
+
+                    <div class="bit-layout">
+                        <div class="bit-group red">
+                            <div class="bit-group-label">R (高8位)</div>
+                            <div class="bits">
+                                <div class="bit">0</div>
+                                <div class="bit">0</div>
+                                <div class="bit">0</div>
+                                <div class="bit">0</div>
+                                <div class="bit">0</div>
+                                <div class="bit">0</div>
+                                <div class="bit">0</div>
+                                <div class="bit">1</div>
+                            </div>
+                            <div class="channel-label">bit 23-16</div>
+                        </div>
+                        <div class="bit-group green">
+                            <div class="bit-group-label">G (中8位)</div>
+                            <div class="bits">
+                                <div class="bit">0</div>
+                                <div class="bit">0</div>
+                                <div class="bit">0</div>
+                                <div class="bit">0</div>
+                                <div class="bit">0</div>
+                                <div class="bit">0</div>
+                                <div class="bit">0</div>
+                                <div class="bit">1</div>
+                            </div>
+                            <div class="channel-label">bit 15-8</div>
+                        </div>
+                        <div class="bit-group blue">
+                            <div class="bit-group-label">B (低8位)</div>
+                            <div class="bits">
+                                <div class="bit">0</div>
+                                <div class="bit">0</div>
+                                <div class="bit">0</div>
+                                <div class="bit">0</div>
+                                <div class="bit">0</div>
+                                <div class="bit">0</div>
+                                <div class="bit">0</div>
+                                <div class="bit">1</div>
+                            </div>
+                            <div class="channel-label">bit 7-0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="formula-box">
+                    <div class="formula-row">
+                        <div class="formula-side">
+                            <div class="formula-title">编码 (GPU):</div>
+                            <div>R = (ID >> 16) & 0xFF</div>
+                            <div>G = (ID >> 8) & 0xFF</div>
+                            <div>B = ID & 0xFF</div>
+                        </div>
+                        <div class="formula-side">
+                            <div class="formula-title">解码 (CPU):</div>
+                            <div>ID = (R << 16) |</div>
+                            <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(G << 8) |</div>
+                            <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;B</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-title" style="margin-top: 5px;">(c) 渲染示意</div>
+
+                <div class="visual-demo">
+                    <div>
+                        <div class="scene-box">
+                            <div class="cursor-point"></div>
+                        </div>
+                        <div class="scene-label">原始场景</div>
+                    </div>
+
+                    <div class="demo-arrow">→</div>
+
+                    <div>
+                        <div class="id-texture">
+                            <div class="id-pixel obj1"></div>
+                            <div class="id-pixel obj1"></div>
+                            <div class="id-pixel obj2"></div>
+                            <div class="id-pixel obj2"></div>
+                            <div class="id-pixel selected"></div>
+                            <div class="id-pixel obj1"></div>
+                            <div class="id-pixel obj2"></div>
+                            <div class="id-pixel obj2"></div>
+                            <div class="id-pixel bg"></div>
+                            <div class="id-pixel obj1"></div>
+                            <div class="id-pixel bg"></div>
+                            <div class="id-pixel bg"></div>
+                        </div>
+                        <div class="scene-label">ID编码纹理</div>
+                    </div>
+
+                    <div class="demo-arrow">→</div>
+
+                    <div class="pixel-readout">
+                        <div class="pixel-box"></div>
+                        <div class="pixel-value">[0,0,1,255]</div>
+                        <div class="pixel-value" style="font-weight: bold;">ID = 1</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom: Performance -->
+        <div class="perf-note">
+            <div class="perf-item">
+                <span class="perf-label">时间复杂度:</span>
+                <span class="perf-value highlight">O(1)</span>
+                <span style="color:#666;">vs CPU遍历 O(n)</span>
+            </div>
+            <div class="perf-item">
+                <span class="perf-label">ID容量:</span>
+                <span class="perf-value">2²⁴ - 1 = 16,777,215</span>
+            </div>
+            <div class="perf-item">
+                <span class="perf-label">RenderTarget:</span>
+                <span class="perf-value">1×1 pixel (RGBA8)</span>
+            </div>
+            <div class="perf-item">
+                <span class="perf-label">数据传输:</span>
+                <span class="perf-value">4 bytes</span>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

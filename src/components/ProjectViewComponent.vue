@@ -1,0 +1,148 @@
+<template>
+  <div id="treeData">
+        <!-- <el-tree
+           ref="modelTree"
+           :data="ProjectViewComponent.ModelData.value"
+           :props="defaultProps"
+             node-key="id"
+            :default-expanded-keys="[0]"
+            :default-checked-keys="[0]"
+            @check="onCheck"
+            show-checkbox
+            >
+        </el-tree> -->
+        <el-tree-v2
+             ref="modelTree"
+            :height="treeHeight"
+            :data=ProjectViewComponent.ModelData.value
+            :props="defaultProps"
+            @node-click="handleNodeClick"
+            @check-change="onCheck"
+            node-key="id"
+            show-checkbox
+            :default-expanded-keys="[0]"
+            :default-checked-keys=ProjectViewComponent.SpaceTreeCheckIDs.value
+         />
+    </div>
+</template>
+
+<script lang="ts" setup>
+import { App } from "../App";
+import {onMounted, ref} from "vue";
+import { ProjectViewComponent,Tree } from "./ProjectViewComponent";
+const defaultProps = {
+    children: "children",
+    label: "label",
+};
+const treeHeight=ref(434)
+const modelTree = ref();
+ProjectViewComponent.treeHeight=treeHeight;
+ProjectViewComponent.modelTree=modelTree
+const onCheck = (data: Tree, checked: boolean) => {
+  let showIds = modelTree.value.getCheckedKeys()
+  if (showIds.length == 0) {
+    for (const model of App.scene.mapModels.values()) {
+      for (const ele of model.allElementData.values()) {
+        ele.show = false;
+      }
+    }
+    App.scene.enableRender()
+    return;
+  }  // 如果没有节点被勾选,这些元素不被显示
+  let setIds: Set<number> = new Set();
+  for (const id of showIds) {
+    setIds.add(id);
+  }  // 将每个勾选的节点 ID 添加到 setIds 集合中
+  for (const model of App.scene.mapModels.values()) {
+    for (const ele of model.allElementData.values()) {
+      if (!setIds.has(ele.id)) {
+        ele.show=false;
+      }
+      else
+      {
+        ele.show=true;
+      }
+    }
+  }
+  App.scene.enableRender()
+};
+
+
+const handleNodeClick = (data: Tree) => {
+  if (data.children == null || data.children.length == 0) {
+
+   
+  }
+};
+
+// let ModelDataUI: Tree[] = [
+//   {
+//     id: 0,
+//     label: "模型列表",
+//     children: [],
+//   },
+// ];
+// ProjectViewComponent.ModelData.value = ModelDataUI;
+</script>
+
+<style>
+#treeData {
+  height: 100%;
+  background-color: transparent;
+  padding: 0 4px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* 主体树结构颜色 */
+.el-tree {
+  color: #00eaff !important;
+  background-color: transparent !important;
+  font-size: 13px;
+}
+
+/* 树节点文字 */
+.el-tree-node__label {
+  width: auto;
+  font-size: 12px;
+  line-height: 20px;
+  letter-spacing: 1px;
+  color: #00eaff;
+}
+
+/* 每个节点行 */
+.el-tree-node__content {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 6px;
+  border-left: 2px solid transparent;
+  transition: background-color 0.3s, border-color 0.3s;
+}
+
+/* hover 效果：发光背景 + 左边高亮线 */
+.el-tree-node__content:hover {
+  background-color: rgba(0, 234, 255, 0.1) !important;
+  border-left: 2px solid #00eaff;
+}
+
+/* 选中节点高亮 */
+.el-tree-node:focus > .el-tree-node__content {
+  background-color: rgba(0, 234, 255, 0.15) !important;
+  border-left: 2px solid #00eaff;
+}
+
+/* 复选框颜色 */
+:deep(.el-checkbox__inner) {
+  background-color: transparent;
+  border: 1px solid #00eaff;
+}
+:deep(.el-checkbox__inner::after) {
+  border-color: #00eaff;
+}
+:deep(.el-checkbox.is-checked .el-checkbox__inner) {
+  background-color: #00eaff;
+  border-color: #00eaff;
+}
+
+</style>
