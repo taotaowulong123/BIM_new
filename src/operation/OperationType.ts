@@ -5,4 +5,5 @@ export const OperationType=
    ModelEdit:"ModelEdit",
    Roam:"Roam",
    Measure :"Measure",
+   BoxSelectHide:"BoxSelectHide",
 }

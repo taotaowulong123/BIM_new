@@ -11,7 +11,7 @@ const miniRowConfig: LayoutConfig = {
         content: [
             {
                 type: ItemType.column,
-                width: 15,
+                width: 10,
                 minWidth: 1,
                 content: [
                     {
@@ -20,7 +20,7 @@ const miniRowConfig: LayoutConfig = {
                         header: { show: "top", popout: false },
                         componentType: "ProjectViewComponent",
                         componentState: {  },
-                        height: 50,
+                        height: 30,
                         isClosable: false
                     },
                     {

@@ -41,12 +41,33 @@ export class RoamOperation extends OperationBase {
     private _gravityIng = false
     private pathAnimation: gsap.core.Tween;
 
+    // 碰撞深度缓存：按方向名缓存结果，48ms 内复用，避免同帧多次 GPU 渲染
+    private _depthCache = new Map<string, { depth: number, time: number }>();
+    private _depthCacheTTL = 48; // ms（约 3 帧 @60fps）
+
+    // 碰撞检测性能指标
+    private _lastFrameTime = 0;
+
 
 
     constructor(route) {
         super(route)
         this.operationType = OperationType.Roam;
         this.keyDownEvent = this.onKeyDown2.bind(this)
+    }
+
+    /** 带缓存的碰撞深度查询，相同方向在 TTL 内复用结果 */
+    private getCachedDepth(direction: string, azimuth: number | null, polar: number): number {
+        const now = performance.now();
+        const cached = this._depthCache.get(direction);
+        if (cached && now - cached.time < this._depthCacheTTL) {
+            return cached.depth;
+        }
+        const t0 = performance.now();
+        const depth = App.scene.raycaster.getDepthByGPU(azimuth, polar);
+        console.log(`[Collision] direction: ${direction}, delay: ${(performance.now() - t0).toFixed(2)}ms`);
+        this._depthCache.set(direction, { depth, time: now });
+        return depth;
     }
 
     public _oldfar:number;
@@ -72,6 +93,14 @@ export class RoamOperation extends OperationBase {
     }
     public Quit(): void {
         this.quit();
+        // 关闭重力并终止正在执行的下落/跳跃动画
+        this._gravity = false;
+        this._gravityIng = false;
+        this.isJumping = false;
+        if (this.pathAnimation) {
+            this.pathAnimation.kill();
+            this.pathAnimation = null;
+        }
         App.scene.camera.far=this._oldfar;
         if(this._oldfov!==App.scene.camera["fov"])
         {
@@ -134,6 +163,20 @@ export class RoamOperation extends OperationBase {
                     newY = peakY - 0.5 * g * t2 * t2;
                 }
                 let delta = newY - App.scene.camera.position.y;
+
+                // 上升阶段：检测天花板碰撞
+                if (delta > 0 && source._collision) {
+                    const ceilDepth = App.scene.raycaster.getDepthByGPU(null, 0);
+                    if (ceilDepth !== -1 && ceilDepth <= delta + 0.05) {
+                        // 撞到天花板，终止上升，开始下落
+                        source.pathAnimation?.kill();
+                        source._gravityIng = false;
+                        source.isJumping = false;
+                        if (source._gravity) source.gravity(true);
+                        return;
+                    }
+                }
+
                 cameraControls.elevate(delta, false);
                 cameraControls.update();
                 App.scene.enableRender();
@@ -280,6 +323,13 @@ export class RoamOperation extends OperationBase {
         else {
             this.keyDownEvents.get("ControlLeft").addEventListener('holding', this.keyDownEvent);
             // this.keyDownEvents.get("Space").addEventListener('holding', this.keyDownEvent);
+            // 关闭重力时，终止正在执行的下落/跳跃动画
+            if (this.pathAnimation) {
+                this.pathAnimation.kill();
+                this.pathAnimation = null;
+            }
+            this._gravityIng = false;
+            this.isJumping = false;
         }
         this.gravity(value)
         window.setTimeout(() => {
@@ -297,7 +347,7 @@ export class RoamOperation extends OperationBase {
         //let depth= this.raycaster.getDepthByGPU(-Math.PI/2,Math.PI/2)
 
         if (depth! > 1) {
-            let dis = depth - 1.70
+            let dis = depth - 1.50
             if (Math.abs(dis) < 0.001) {
                 return;
             }
@@ -371,14 +421,20 @@ export class RoamOperation extends OperationBase {
 
 
     protected onKeyDown2(event) {
+        const now = performance.now();
+        if (this._lastFrameTime > 0) {
+            const fps = 1000 / (now - this._lastFrameTime);
+            console.log(`[Roam FPS] ${fps.toFixed(1)}`);
+        }
+        this._lastFrameTime = now;
+
         let deltaTime = event.deltaTime
         let code = event.originalEvent.code
         const speed = this.firstPersonSpeed
         switch (code) {
             case "KeyA":
-                //this.controls.truck( - speed * deltaTime, 0, false )
                 if (this.collision) {
-                    let depth = App.scene.raycaster.getDepthByGPU(App.scene.controls.azimuthAngle + Math.PI / 2, Math.PI / 2)
+                    let depth = this.getCachedDepth('left', App.scene.controls.azimuthAngle + Math.PI / 2, Math.PI / 2)
                     if (depth != -1 && depth <= 0.5) {
                         return;
                     }
@@ -387,7 +443,7 @@ export class RoamOperation extends OperationBase {
                 break;
             case "KeyD":
                 if (this.collision) {
-                    let depth = App.scene.raycaster.getDepthByGPU(App.scene.controls.azimuthAngle - Math.PI / 2, Math.PI / 2)
+                    let depth = this.getCachedDepth('right', App.scene.controls.azimuthAngle - Math.PI / 2, Math.PI / 2)
                     if (depth != -1 && depth <= 0.5) {
                         return;
                     }
@@ -396,7 +452,7 @@ export class RoamOperation extends OperationBase {
                 break;
             case "KeyW":
                 if (this.collision) {
-                    let depth = App.scene.raycaster.getDepthByGPU(null, Math.PI / 2)
+                    let depth = this.getCachedDepth('forward', null, Math.PI / 2)
                     if (depth != -1 && depth <= 0.6) {
                         return;
                     }
@@ -405,7 +461,7 @@ export class RoamOperation extends OperationBase {
                 break;
             case "KeyS":
                 if (this.collision) {
-                    let depth = App.scene.raycaster.getDepthByGPU(App.scene.controls.azimuthAngle + Math.PI, Math.PI / 2)
+                    let depth = this.getCachedDepth('backward', App.scene.controls.azimuthAngle + Math.PI, Math.PI / 2)
                     if (depth != -1 && depth <= 0.6) {
                         return;
                     }
@@ -413,30 +469,13 @@ export class RoamOperation extends OperationBase {
                 App.scene.controls.forward(- speed * deltaTime, false)
                 break;
             case "Space":
-                if (this.collision) {
-                    // —— 上方深度检测 ——
-                    // getDepthByGPU(azimuth, polar)
-                    // polar = 0 表示“正上方”方向
-                    const depth = App.scene.raycaster.getDepthByGPU(null, 0);
-                    // 跳跃高度（在 jumpWithGravity 中定义为 1m），
-                    // 这里可以再加个安全余量，比如 0.2m
-                    const jumpHeight = 1.0 + 0.2;
-                    if (depth !== -1 && depth <= jumpHeight) {
-                        // 上方障碍太近，不允许跳
-                        return;
-                    }
-                }
-
                 if (this._gravity) {
-                    // 重力模式：调用跳跃动画
                     if (!this.isJumping) {
                         this.jumpWithGravity();
                     }
                 } else {
-                    // 非重力模式：按空格升高，同样加上深度检测
                     if (this.collision) {
-                        const upDepth = App.scene.raycaster.getDepthByGPU(null, 0);
-                        // 如果上方有障碍且距离小于我们这次升高的距离，就不升
+                        const upDepth = this.getCachedDepth('up', null, 0);
                         const elevateDist = speed * deltaTime + 0.05;
                         if (upDepth !== -1 && upDepth <= elevateDist) {
                             return;

@@ -3,6 +3,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls"
 import { TransformControls } from "three/examples/jsm/controls/TransformControls"
 import { DragControls } from "three/examples/jsm/controls/DragControls"
 import { ThreeRaycaster } from "./ThreeRaycaster";
+import { PropertyCacheService } from "../services/PropertyCacheService";
 import { ThreeViewCube } from "./ThreeViewCube";
 import elementResizeDetectorMaker from 'element-resize-detector'
 import Stats from 'three/examples/jsm/libs/stats.module'
@@ -36,6 +37,7 @@ import { RoomEnvironment } from 'three/examples/jsm//environments/RoomEnvironmen
 import { ToolBarComponent } from "../components/ToolBarComponent";
 import {App} from "../App";
 import { useRoute } from 'vue-router';
+import { renderStatsMetrics } from "../services/RenderStatsMetrics";
 
 export class ThreeScene {
 
@@ -408,6 +410,10 @@ export class ThreeScene {
     }
 
     private sensorMap = new Map<number, THREE.Mesh>();
+
+    // GPU Timer Query
+    private _gpuTimerExt: any = null;
+    private _pendingGpuQuery: WebGLQuery | null = null;
     /**
      * 场景
      */
@@ -520,7 +526,15 @@ export class ThreeScene {
         //  this.renderer.shadowMap.type =THREE.PCFSoftShadowMap;
         //this.renderer.gammaOutput = true;
 
+        // 禁止自动重置 renderer.info，改为手动重置以正确累计 EffectComposer 所有 pass 的 draw calls
+        this.renderer.info.autoReset = false;
 
+        // 初始化 GPU Timer Query 扩展
+        const gl = this.renderer.getContext() as WebGL2RenderingContext;
+        if (gl.getExtension) {
+            this._gpuTimerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+            renderStatsMetrics.gpuAvailable = !!this._gpuTimerExt;
+        }
     }
 
     public initCss2dRenderer() {
@@ -628,6 +642,8 @@ export class ThreeScene {
         // this.controls.dollyToCursor = true //围绕鼠标的缩放
         this.controls.addEventListener('control', () => {
             this.enableRender()
+            // 相机变化时触发视锥引导预取
+            PropertyCacheService.getInstance().onCameraChange();
         })
     }
 
@@ -775,13 +791,19 @@ export class ThreeScene {
     private animate = () => {
         requestAnimationFrame(this.animate)
 
+        // 检查上一帧的 GPU Query 结果
+        this._checkGpuQuery();
+
+        let didRender = false;
 
         if(this.alwaysRender){
-        	this.render()
+        	this._renderWithMetrics();
+        	didRender = true;
         }else if (this.autoRender) {
             const updated = this.controls.update();
             if (updated) {
-                this.render();
+                this._renderWithMetrics();
+                didRender = true;
                 if(this.progressive)
                 {
                     this.render();
@@ -790,7 +812,8 @@ export class ThreeScene {
         }
         else {
             if (this.renderEnabled) {
-                this.render();
+                this._renderWithMetrics();
+                didRender = true;
                 if(this.progressive)
                 {
                     this.render();
@@ -798,7 +821,53 @@ export class ThreeScene {
                 this.renderEnabled = false;
             }
         }
+
+        if (didRender) {
+            renderStatsMetrics.drawCalls = this.renderer.info.render.calls;
+        }
+
         this.stats?.update();
+    }
+
+    /** 带 CPU/GPU 计时的渲染 */
+    private _renderWithMetrics() {
+        const gl = this.renderer.getContext() as WebGL2RenderingContext;
+        let gpuQuery: WebGLQuery | null = null;
+
+        // 开始 GPU Timer Query
+        if (this._gpuTimerExt && !this._pendingGpuQuery) {
+            gpuQuery = gl.createQuery();
+            gl.beginQuery(this._gpuTimerExt.TIME_ELAPSED_EXT, gpuQuery);
+        }
+
+        // CPU 计时
+        const cpuStart = performance.now();
+        this.renderer.info.reset();
+        this.render();
+        const cpuEnd = performance.now();
+        renderStatsMetrics.cpuFrame = +(cpuEnd - cpuStart).toFixed(2);
+
+        // 结束 GPU Timer Query
+        if (gpuQuery) {
+            gl.endQuery(this._gpuTimerExt.TIME_ELAPSED_EXT);
+            this._pendingGpuQuery = gpuQuery;
+        }
+    }
+
+    /** 检查上一帧的 GPU Query 结果 */
+    private _checkGpuQuery() {
+        if (!this._pendingGpuQuery || !this._gpuTimerExt) return;
+        const gl = this.renderer.getContext() as WebGL2RenderingContext;
+        const available = gl.getQueryParameter(this._pendingGpuQuery, gl.QUERY_RESULT_AVAILABLE);
+        if (available) {
+            const disjoint = gl.getParameter(this._gpuTimerExt.GPU_DISJOINT_EXT);
+            if (!disjoint) {
+                const gpuTimeNs = gl.getQueryParameter(this._pendingGpuQuery, gl.QUERY_RESULT);
+                renderStatsMetrics.gpuFrame = +(gpuTimeNs / 1e6).toFixed(2);
+            }
+            gl.deleteQuery(this._pendingGpuQuery);
+            this._pendingGpuQuery = null;
+        }
     }
 
     private moveTo(x: number, y: number, z: number) {

@@ -1,9 +1,5 @@
 <template>
   <div class="big-data-container">
-    <div v-if="showEnterBtn" class="fullscreen-cover" @click="confirmEnter">
-      点击进入全屏模式
-    </div>
-    <template v-else>
       <header class="header-nav">
         <!-- 左侧导航 -->
         <div class="nav-left">
@@ -43,44 +39,13 @@
       <el-main class="main-content">
         <router-view />
       </el-main>
-    </template>
   </div>
 </template>
 
 <script setup>
-import { onMounted, ref, onUnmounted } from 'vue'
+import { onMounted, ref } from 'vue'
 
 const currentDate = ref('')
-const showEnterBtn = ref(true)
-let retryTimer = null
-
-const enterFullScreen = () => {
-  const element = document.documentElement
-  if (!document.fullscreenElement) {
-    element.requestFullscreen().catch((err) => {
-      console.warn('试图进入全屏失败：', err)
-    })
-  }
-}
-
-const confirmEnter = () => {
-  showEnterBtn.value = false
-  enterFullScreen()
-}
-
-const handleFullscreenChange = () => {
-  if (!document.fullscreenElement) {
-    retryTimer = setTimeout(() => {
-      enterFullScreen()
-    }, 500)
-  }
-}
-
-const handleVisibilityChange = () => {
-  if (document.visibilityState === 'visible') {
-    enterFullScreen()
-  }
-}
 
 onMounted(() => {
   const updateTime = () => {
@@ -93,44 +58,11 @@ onMounted(() => {
   }
   updateTime()
   setInterval(updateTime, 60000)
-
-  document.addEventListener('fullscreenchange', handleFullscreenChange)
-  document.addEventListener('visibilitychange', handleVisibilityChange)
-})
-
-onUnmounted(() => {
-  document.removeEventListener('fullscreenchange', handleFullscreenChange)
-  document.removeEventListener('visibilitychange', handleVisibilityChange)
-  clearTimeout(retryTimer)
 })
 </script>
 
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&display=swap');
-
-.big-data-container {
-  width: 100%;
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background-color: transparent;
-  font-family: 'Orbitron', 'DIN', 'Arial', sans-serif;
-}
-
-.fullscreen-cover {
-  position: fixed;
-  inset: 0;
-  z-index: 2000;
-  background: rgba(0,0,0,0.7);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #00eaff;
-  font-size: 24px;
-  font-weight: bold;
-  cursor: pointer;
-  text-shadow: 0 0 10px #00fdfd;
-}
 
 .big-data-container {
   width: 100%;
@@ -150,7 +82,8 @@ onUnmounted(() => {
   height: 70px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  padding: 0 20px;
   background-color: rgba(0, 10, 50, 0.6);
   backdrop-filter: blur(6px);
   z-index: 1001;
@@ -182,37 +115,14 @@ onUnmounted(() => {
 /* 左右导航区域 */
 .nav-left,
 .nav-right {
-  position: absolute;
-  top: 0;
-  height: 100%;
   display: flex;
   align-items: center;
-  gap: 40px;
-}
-.nav-left {
-  left: 30px;
-}
-.nav-right {
-  right: 30px;
-}
-
-.nav-title-container {
+  gap: 20px;
+  flex-shrink: 0;
   position: relative;
-  padding: 0 30px;
-  background: linear-gradient(to right, rgba(0,255,255,0.1), rgba(0,255,255,0.3), rgba(0,255,255,0.1));
-  border: 1px solid #00eaff;
-  border-radius: 10px;
-  box-shadow: 0 0 12px rgba(0, 255, 255, 0.4);
+  z-index: 1;
 }
 
-.nav-title {
-  font-size: 30px;
-  font-weight: 800;
-  color: #ffffff;
-  letter-spacing: 3px;
-  text-shadow: 0 0 6px #00eaff, 0 0 12px #00eaff;
-  white-space: nowrap;
-}
 
 /* 通用导航项样式 */
 .nav-item {
@@ -291,11 +201,14 @@ onUnmounted(() => {
   display: none;
 }
 .nav-title-container {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0 30px;
+  padding: 0 15px;
   background: linear-gradient(to right, rgba(0,255,255,0.1), rgba(0,255,255,0.3), rgba(0,255,255,0.1));
   border: 1px solid #00eaff;
   border-radius: 10px;

@@ -11,6 +11,7 @@ import { OperationType } from "./OperationType";
 // @ts-ignore
 import { ref } from 'vue';
 import { AttributeViewComponent } from "@/components/AttributeViewComponent";
+import { renderStatsMetrics } from "../services/RenderStatsMetrics";
 export const ID = ref<{ type: string; id: number } | null>(null);
 export class OperationBase {
   private route;
@@ -79,13 +80,17 @@ export class OperationBase {
     // 0: 主按钮，通常是 左键。
     // 1: 辅助按钮，通常是 中键（滚轮按钮）。
     // 2: 次按钮，通常是 右键。
-    // 3: 第四按钮，通常是浏览器的“后退”按钮（某些鼠标支持）。
-    // 4: 第五按钮，通常是浏览器的“前进”按钮（某些鼠标支持）。
+    // 3: 第四按钮，通常是浏览器的"后退"按钮（某些鼠标支持）。
+    // 4: 第五按钮，通常是浏览器的"前进"按钮（某些鼠标支持）。
     let x = event.clientX - this.lastX;
     let y = event.clientY - this.lastY;
     if ((Math.abs(x) <= 1 && Math.abs(y) <= 0)) {
-      let id = App.scene.raycaster.getIntersectObjByGPU(event);
-      this.selElemetByID(id);
+      const t0 = performance.now();
+      let id = renderStatsMetrics.pickingMode === 'CPU'
+          ? App.scene.raycaster.getIntersectObjByCPU(event)
+          : App.scene.raycaster.getIntersectObjByGPU(event);
+      const pickTime = performance.now() - t0;
+      this.selElemetByID(id, pickTime);
     }
     App.scene.enableRender();
     this.lastX = null;
@@ -127,7 +132,7 @@ export class OperationBase {
     return false
   }
 
-  public selElemetByID(id: number) {
+  public selElemetByID(id: number, pickTime?: number) {
     // 1. 先高亮 BIM 构件
     this.resetSelEntity();
     for (const model of App.scene.mapModels.values()) {
@@ -146,7 +151,7 @@ export class OperationBase {
         break;
       }
     }
-    this.showProperty(id);
+    this.showProperty(id, pickTime);
 
     // 2. 再判断：只有当点击的正好是传感器，且当前 sensor 类型合法时，才处理传感器高亮
     const sensorMap = App.scene.getSensorMap();
@@ -198,7 +203,7 @@ export class OperationBase {
   }
 
 
-  public showProperty(id: number) {
+  public showProperty(id: number, pickTime?: number) {
     if (this.route.path == '/model'){
       if (id == null) {
         AttributeViewComponent.showElementData(null)
@@ -206,7 +211,7 @@ export class OperationBase {
       else {
         let element = App.getElementByID(id)
         if (element) {
-          AttributeViewComponent.showElementData(element)
+          AttributeViewComponent.showElementData(element, pickTime)
         }
       }
     }

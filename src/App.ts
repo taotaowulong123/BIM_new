@@ -11,6 +11,7 @@ import { OperationType } from "./operation/OperationType";
 import { ThreeScene } from "./sence/ThreeScene";
 import { RoamOperation } from "./operation/RoamOperation";
 import { MeasureOperation } from "./operation/MeasureOperation";
+import { BoxSelectHideOperation } from "./operation/BoxSelectHideOperation";
 import { useRoute } from 'vue-router';
 
 
@@ -67,7 +68,7 @@ export class App {
       }
     }
 
-    GlbLoaders.gltfLoader(App.scene, "/十号楼.glb");
+    // GlbLoaders.gltfLoader(App.scene, "/十号楼.glb");
   }
 
   public static getElementByID(id: number): ElementData {
@@ -99,6 +100,9 @@ export class App {
           break;
         case OperationType.Measure:
           App.allOperation.set(OperationType.Measure, new MeasureOperation())
+          break;
+        case OperationType.BoxSelectHide:
+          App.allOperation.set(OperationType.BoxSelectHide, new BoxSelectHideOperation(route))
           break;
         default:
           break;

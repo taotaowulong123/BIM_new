@@ -1,41 +1,50 @@
 <template>
   <div id="treeData">
-        <!-- <el-tree
-           ref="modelTree"
-           :data="ProjectViewComponent.ModelData.value"
-           :props="defaultProps"
-             node-key="id"
-            :default-expanded-keys="[0]"
-            :default-checked-keys="[0]"
-            @check="onCheck"
-            show-checkbox
-            >
-        </el-tree> -->
-        <el-tree-v2
-             ref="modelTree"
-            :height="treeHeight"
-            :data=ProjectViewComponent.ModelData.value
-            :props="defaultProps"
-            @node-click="handleNodeClick"
-            @check-change="onCheck"
-            node-key="id"
-            show-checkbox
-            :default-expanded-keys="[0]"
-            :default-checked-keys=ProjectViewComponent.SpaceTreeCheckIDs.value
-         />
+          <el-tree-v2
+               ref="modelTree"
+              :height="treeHeight"
+              :data=ProjectViewComponent.ModelData.value
+              :props="defaultProps"
+              @node-click="handleNodeClick"
+              @check-change="onCheck"
+              node-key="id"
+              show-checkbox
+              :default-expanded-keys="[0]"
+              :default-checked-keys=ProjectViewComponent.SpaceTreeCheckIDs.value
+           />
     </div>
 </template>
 
 <script lang="ts" setup>
 import { App } from "../App";
-import {onMounted, ref} from "vue";
+import {onMounted, onBeforeUnmount, ref} from "vue";
 import { ProjectViewComponent,Tree } from "./ProjectViewComponent";
+
 const defaultProps = {
     children: "children",
     label: "label",
 };
-const treeHeight=ref(434)
+const treeHeight=ref(400)
 const modelTree = ref();
+let resizeObserver: ResizeObserver | null = null;
+
+onMounted(() => {
+  const el = document.getElementById('treeData');
+  if (el) {
+    treeHeight.value = el.clientHeight;
+    resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        treeHeight.value = entry.contentRect.height;
+      }
+    });
+    resizeObserver.observe(el);
+  }
+});
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+});
+
 ProjectViewComponent.treeHeight=treeHeight;
 ProjectViewComponent.modelTree=modelTree
 const onCheck = (data: Tree, checked: boolean) => {

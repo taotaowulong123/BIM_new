@@ -1,14 +1,5 @@
 <template>
   <div id="viewPanel" class="full-height">
-    <div class="date-picker-wrapper">
-      <el-date-picker
-          v-model="selectedDate"
-          type="date"
-          placeholder="选择日期"
-          class="date-picker"
-          popper-class="custom-date-dropdown"
-      />
-    </div>
     <glayout ref="GLayoutRoot" glc-path="./" style="width:100%;height: 100.3%; top:0rem; bottom:0px; position: absolute; ">
       ></glayout>
     <!-- 加载 GLB 模型按钮 -->
@@ -24,7 +15,6 @@
 
 
 <script setup lang="ts">
-import { selectedDate } from '@/stores/dateStore'
 import Glayout from "../../components/Glayout.vue";
 import OpenTiles from '../../components/OpenTiles.vue';
 import {ref, onMounted, getCurrentInstance, onBeforeUnmount} from 'vue';
@@ -65,16 +55,6 @@ const openGLTFClick = (event) => {
   if (file) {
     const glbfUrl = URL.createObjectURL(file);
     GlbLoaders.gltfLoader(App.scene, glbfUrl);
-
-    // ✅ 模型加载后尝试重新进入全屏（只针对 viewPanel）
-    setTimeout(() => {
-      const panel = document.getElementById('viewPanel')!
-      if (document.fullscreenElement !== panel) {
-        panel.requestFullscreen?.().catch((err: any) => {
-          console.warn('viewPanel 全屏失败：', err);
-        });
-      }
-    }, 300);
   }
   srcElement.value = '';
 };
@@ -203,8 +183,9 @@ body {
 }
 .date-picker-wrapper {
   position: absolute;
-  bottom: 4rem;
-  right: 12.7rem;
+  bottom: 6rem;
+  left: 61.7%;
+  transform: translateX(-50%);
   z-index: 9999;
   padding: 6px 8px;
   border-radius: 6px;
@@ -212,7 +193,7 @@ body {
   backdrop-filter: blur(4px);
   box-shadow: 0 0 8px rgba(0,234,255,0.2);
 
-  transition: bottom 0.3s ease, right 0.3s ease;
+  transition: bottom 0.3s ease;
 }
 
 /* Element Plus 强制宽度 */
@@ -224,8 +205,9 @@ body {
 /* 当 #viewPanel 打上 .is-fullscreen 就切换样式 */
 #viewPanel.is-fullscreen .date-picker-wrapper {
   position: fixed !important;
-  bottom: 4rem !important;     /* 全屏时的上边距 */
-  right: 38rem !important;   /* 全屏时的右边距，根据需要调节 */
+  bottom: 6rem !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
 }
 
 .date-picker :deep(.el-input__wrapper) {

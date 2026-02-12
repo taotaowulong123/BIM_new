@@ -56,6 +56,30 @@ export class ThreeRaycaster {
     //     this.raycaster.setFromCamera(this._mouse,App.scene.camera);
     // }
 
+    /**
+     * CPU 拾取：通过 THREE.Raycaster 遍历场景求交，从顶点属性读取 elementID
+     */
+    public getIntersectObjByCPU(event): number {
+        let x = event.offsetX;
+        let y = event.offsetY;
+        this._mouse.x = (x / this.goldenContainer.clientWidth) * 2 - 1;
+        this._mouse.y = -(y / this.goldenContainer.clientHeight) * 2 + 1;
+        this.raycaster.setFromCamera(this._mouse, App.scene.camera);
+
+        const intersects = this.raycaster.intersectObjects(App.scene.obj.children, true);
+        for (const hit of intersects) {
+            const geo = (hit.object as THREE.Mesh).geometry;
+            if (!geo) continue;
+            const attr = geo.getAttribute('elementID') as THREE.BufferAttribute;
+            if (!attr) continue;
+            const face = hit.face;
+            if (!face) continue;
+            const id = attr.getX(face.a);
+            if (id > 0) return id;
+        }
+        return 0;
+    }
+
     public getIntersectObjByGPU(event):number
     {
         let x=event.offsetX

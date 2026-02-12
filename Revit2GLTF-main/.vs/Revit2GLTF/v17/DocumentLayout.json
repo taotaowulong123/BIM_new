@@ -1,0 +1,133 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{BC277DF4-86CE-45EF-9CA2-E1A5AF4CC138}|Revit2GLTF\\Revit2GLTF.csproj|d:\\\u524D\u540E\u7AEF\\bim\\revit2gltf-main\\revit2gltf\\gltf\\gltfexportcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{BC277DF4-86CE-45EF-9CA2-E1A5AF4CC138}|Revit2GLTF\\Revit2GLTF.csproj|solutionrelative:revit2gltf\\gltf\\gltfexportcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{BC277DF4-86CE-45EF-9CA2-E1A5AF4CC138}|Revit2GLTF\\Revit2GLTF.csproj|D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\revit2gltf\\export.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{BC277DF4-86CE-45EF-9CA2-E1A5AF4CC138}|Revit2GLTF\\Revit2GLTF.csproj|solutionrelative:revit2gltf\\export.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{BC277DF4-86CE-45EF-9CA2-E1A5AF4CC138}|Revit2GLTF\\Revit2GLTF.csproj|D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\revit2gltf\\app.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{BC277DF4-86CE-45EF-9CA2-E1A5AF4CC138}|Revit2GLTF\\Revit2GLTF.csproj|solutionrelative:revit2gltf\\app.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{BC277DF4-86CE-45EF-9CA2-E1A5AF4CC138}|Revit2GLTF\\Revit2GLTF.csproj|D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\revit2gltf\\gltf\\gltfdata.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{BC277DF4-86CE-45EF-9CA2-E1A5AF4CC138}|Revit2GLTF\\Revit2GLTF.csproj|solutionrelative:revit2gltf\\gltf\\gltfdata.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{BC277DF4-86CE-45EF-9CA2-E1A5AF4CC138}|Revit2GLTF\\Revit2GLTF.csproj|D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\revit2gltf\\gltf\\gltfdraco.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{BC277DF4-86CE-45EF-9CA2-E1A5AF4CC138}|Revit2GLTF\\Revit2GLTF.csproj|solutionrelative:revit2gltf\\gltf\\gltfdraco.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{BC277DF4-86CE-45EF-9CA2-E1A5AF4CC138}|Revit2GLTF\\Revit2GLTF.csproj|D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\revit2gltf\\gltf\\gltfutil.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{BC277DF4-86CE-45EF-9CA2-E1A5AF4CC138}|Revit2GLTF\\Revit2GLTF.csproj|solutionrelative:revit2gltf\\gltf\\gltfutil.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{BC277DF4-86CE-45EF-9CA2-E1A5AF4CC138}|Revit2GLTF\\Revit2GLTF.csproj|D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\revit2gltf\\gltf\\gltfsetting.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{BC277DF4-86CE-45EF-9CA2-E1A5AF4CC138}|Revit2GLTF\\Revit2GLTF.csproj|solutionrelative:revit2gltf\\gltf\\gltfsetting.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 6,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "Export.cs",
+              "DocumentMoniker": "D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\Revit2GLTF\\Export.cs",
+              "RelativeDocumentMoniker": "Revit2GLTF\\Export.cs",
+              "ToolTip": "D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\Revit2GLTF\\Export.cs",
+              "RelativeToolTip": "Revit2GLTF\\Export.cs",
+              "ViewState": "AgIAAAwAAAAAAAAAAAAAADcAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-05-19T12:25:26.036Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "App.cs",
+              "DocumentMoniker": "D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\Revit2GLTF\\App.cs",
+              "RelativeDocumentMoniker": "Revit2GLTF\\App.cs",
+              "ToolTip": "D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\Revit2GLTF\\App.cs",
+              "RelativeToolTip": "Revit2GLTF\\App.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAACEAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-05-19T12:25:22.843Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "glTFData.cs",
+              "DocumentMoniker": "D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\Revit2GLTF\\glTF\\glTFData.cs",
+              "RelativeDocumentMoniker": "Revit2GLTF\\glTF\\glTFData.cs",
+              "ToolTip": "D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\Revit2GLTF\\glTF\\glTFData.cs",
+              "RelativeToolTip": "Revit2GLTF\\glTF\\glTFData.cs",
+              "ViewState": "AgIAAD4BAAAAAAAAAAA1wFoBAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-05-19T12:25:16.124Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "glTFDraco.cs",
+              "DocumentMoniker": "D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\Revit2GLTF\\glTF\\glTFDraco.cs",
+              "RelativeDocumentMoniker": "Revit2GLTF\\glTF\\glTFDraco.cs",
+              "ToolTip": "D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\Revit2GLTF\\glTF\\glTFDraco.cs",
+              "RelativeToolTip": "Revit2GLTF\\glTF\\glTFDraco.cs",
+              "ViewState": "AgIAAEgAAAAAAAAAAAAmwGAAAAAPAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-05-19T12:25:05.633Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "glTFUtil.cs",
+              "DocumentMoniker": "D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\Revit2GLTF\\glTF\\glTFUtil.cs",
+              "RelativeDocumentMoniker": "Revit2GLTF\\glTF\\glTFUtil.cs",
+              "ToolTip": "D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\Revit2GLTF\\glTF\\glTFUtil.cs",
+              "RelativeToolTip": "Revit2GLTF\\glTF\\glTFUtil.cs",
+              "ViewState": "AgIAAIMBAAAAAAAAAAAcwKcBAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-05-19T12:24:59.691Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "glTFSetting.cs",
+              "DocumentMoniker": "D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\Revit2GLTF\\glTF\\glTFSetting.cs",
+              "RelativeDocumentMoniker": "Revit2GLTF\\glTF\\glTFSetting.cs",
+              "ToolTip": "D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\Revit2GLTF\\glTF\\glTFSetting.cs",
+              "RelativeToolTip": "Revit2GLTF\\glTF\\glTFSetting.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-05-19T12:24:54.312Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "glTFExportContext.cs",
+              "DocumentMoniker": "D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\Revit2GLTF\\glTF\\glTFExportContext.cs",
+              "RelativeDocumentMoniker": "Revit2GLTF\\glTF\\glTFExportContext.cs",
+              "ToolTip": "D:\\\u524D\u540E\u7AEF\\BIM\\Revit2GLTF-main\\Revit2GLTF\\glTF\\glTFExportContext.cs",
+              "RelativeToolTip": "Revit2GLTF\\glTF\\glTFExportContext.cs",
+              "ViewState": "AgIAALYCAAAAAAAAAIAwwLkCAAAiAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-05-15T07:49:22.543Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

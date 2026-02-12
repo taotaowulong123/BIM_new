@@ -61,6 +61,25 @@
         </el-checkbox-button>
       </el-tooltip>
 
+      <el-tooltip effect="dark" content="隐藏选中构件" placement="top">
+        <el-checkbox-button @click.prevent="hideSelected" key="hideSelected" value="hideSelected">
+          <el-icon><Hide /></el-icon>
+        </el-checkbox-button>
+      </el-tooltip>
+
+      <el-tooltip effect="dark" content="隐藏框选构件" placement="top">
+        <el-checkbox-button @click.prevent="boxSelectHide" key="boxSelectHide" value="boxSelectHide"
+            :class="{ 'is-active-mode': isBoxSelectMode }">
+          <el-icon><Crop /></el-icon>
+        </el-checkbox-button>
+      </el-tooltip>
+
+      <el-tooltip effect="dark" content="显示全部构件" placement="top">
+        <el-checkbox-button @click.prevent="showAll" key="showAll" value="showAll">
+          <el-icon><View /></el-icon>
+        </el-checkbox-button>
+      </el-tooltip>
+
       <Teleport to="body">
         <InspectionWorkOrder
             v-if="isWorkOrderVisible"
@@ -119,7 +138,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, watch } from 'vue'
 import {
-  UserFilled, FullScreen, House, Crop, EditPen, MapLocation, Cpu, Connection, Refresh, Document
+  UserFilled, FullScreen, House, Crop, EditPen, MapLocation, Cpu, Connection, Refresh, Document, Hide, View
 } from '@element-plus/icons-vue'
 import { useRoute } from 'vue-router'
 import { App } from '../App'
@@ -187,6 +206,34 @@ const explosion = () => {
     explosionValue.value = 0
     refreshExplosion()
   }
+}
+
+// 隐藏选中构件
+const hideSelected = () => {
+  const selElement = App.currentOperation?.selElement
+  if (!selElement) return
+  selElement.show = false
+  App.currentOperation.resetSelEntity()
+  App.scene.enableRender()
+}
+
+// 显示全部构件
+const showAll = () => {
+  for (const model of App.scene.mapModels.values()) {
+    for (const ele of model.allElementData.values()) {
+      if (!ele.show) {
+        ele.show = true
+      }
+    }
+  }
+  App.scene.enableRender()
+}
+
+// 框选隐藏构件
+let isBoxSelectMode = ref(false)
+const boxSelectHide = () => {
+  isBoxSelectMode.value = !isBoxSelectMode.value
+  App.runCommand(isBoxSelectMode.value ? OperationType.BoxSelectHide : OperationType.Base, route)
 }
 
 const resetExplosion = () => {
@@ -617,6 +664,11 @@ function handleWorkOrderSubmit(taskData) {
 }
 .el-radio-group {
   width: 100%;
+}
+
+.is-active-mode {
+  background-color: rgba(0, 234, 255, 0.3) !important;
+  box-shadow: 0 0 8px rgba(0, 234, 255, 0.5) inset;
 }
 
 </style>

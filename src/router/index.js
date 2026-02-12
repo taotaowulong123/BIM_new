@@ -4,7 +4,7 @@ import { defineAsyncComponent } from 'vue'; // 用于异步组件
 // 导入需要的组件
 const Manager = defineAsyncComponent(() => import('@/views/Manager.vue'));
 const Auth = defineAsyncComponent(() => import('@/views/manager/Auth.vue'));
-const Model = defineAsyncComponent(() => import('@/views/manager/1234.vue')); // ✅ 你要显示的页面
+const Model = defineAsyncComponent(() => import('@/views/manager/Model.vue')); // ✅ 默认展示3D模型页面
 const Login = defineAsyncComponent(() => import('@/views/Login.vue'));
 const Register = defineAsyncComponent(() => import('@/views/Register.vue'));
 const NewCharts = defineAsyncComponent(() => import('@/views/manager/NewCharts/NewCharts.vue'));
