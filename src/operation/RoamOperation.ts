@@ -197,7 +197,6 @@ export class RoamOperation extends OperationBase {
 
     public setFirstPerson(value: boolean = true) {
         let controls=App.scene.controls
-        controls.enableDamping = true;
         if (value) {
             if (this.keyDownEvents == null) {
                 let holdIntervalDelay = 16.666;

@@ -26,8 +26,8 @@ interface CacheNode {
 class LRUCache {
   private capacity: number;
   private map: Map<string, CacheNode> = new Map();
-  private head: CacheNode; // dummy head
-  private tail: CacheNode; // dummy tail
+  private head: CacheNode;
+  private tail: CacheNode;
 
   constructor(capacity: number) {
     this.capacity = capacity;
@@ -40,7 +40,6 @@ class LRUCache {
   get(key: string): any | undefined {
     const node = this.map.get(key);
     if (!node) return undefined;
-    // 移到最前（最近使用）
     this.removeNode(node);
     this.addToFront(node);
     return node.value;
