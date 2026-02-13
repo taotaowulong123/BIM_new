@@ -9,7 +9,6 @@
     <!-- 原有内容保持不变 -->
     <Toolbar ref="toolbarComponentRef" @dragover="allowDrop($event, true)" />
     <RenderStatsOverlay />
-    <CacheDebugOverlay />
     <MaterialComponent ref="materialComponentRef" @dragover="allowDrop($event, true)" />
     <ModelComponent ref="modelComponentRef" @dragover="allowDrop($event, true)" />
     <ModelToolbar ref="modelToolbarComponentRef" @dragover="allowDrop($event, true)" />
@@ -33,7 +32,6 @@ import { ModelEditMenuComponent, ModelEditMenuData } from "./ModelEdit/ModelEdit
 
 const Toolbar = defineAsyncComponent(() => import('./Toolbar.vue'))
 const RenderStatsOverlay = defineAsyncComponent(() => import('./RenderStatsOverlay.vue'))
-const CacheDebugOverlay = defineAsyncComponent(() => import('./CacheDebugOverlay.vue'))
 const toolbarComponentRef = ref<ToolBarData>();
 ToolBarComponent.component=toolbarComponentRef
 
