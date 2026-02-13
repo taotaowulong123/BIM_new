@@ -2,51 +2,51 @@
   <div class="a" v-cloak>
     <!-- 左侧：结构物分布 -->
     <div class="map-container">
-      <div class="neon-title">结构物分布</div>
+      <div class="neon-title">Structure Distribution</div>
       <!-- 图表容器，未初始化前隐藏 -->
       <div ref="charts" class="chart-container" v-show="chartReady"></div>
       <button @click="returnToNationalMap" class="neon-button">
-        返回全国地图
+        Return to National Map
       </button>
     </div>
 
     <!-- 右侧：总览统计 -->
     <div class="stats-container">
-      <div class="neon-title">总览</div>
+      <div class="neon-title">Overview</div>
 
       <div class="stat-card">
         <i class="fas fa-database stat-icon"></i>
         <div class="stat-text">
-          <div class="label">总数据量(条)</div>
+          <div class="label">Total Records</div>
           <div class="value">{{ totalData }}</div>
-          <div class="diff">+{{ difference }} 本日</div>
+          <div class="diff">+{{ difference }} Today</div>
         </div>
       </div>
 
       <div class="stat-card">
         <i class="fas fa-folder-open stat-icon"></i>
         <div class="stat-text">
-          <div class="label">发布项目(个)</div>
+          <div class="label">Published Projects</div>
           <div class="value">10</div>
-          <div class="diff">+2 本日</div>
+          <div class="diff">+2 Today</div>
         </div>
       </div>
 
       <div class="stat-card">
         <i class="fas fa-building stat-icon"></i>
         <div class="stat-text">
-          <div class="label">结构物(个)</div>
+          <div class="label">Structures</div>
           <div class="value">1</div>
-          <div class="diff">+0 本日</div>
+          <div class="diff">+0 Today</div>
         </div>
       </div>
 
       <div class="stat-card">
         <i class="fas fa-cogs stat-icon"></i>
         <div class="stat-text">
-          <div class="label">设备(个)</div>
+          <div class="label">Devices</div>
           <div class="value">30</div>
-          <div class="diff">+2 本日</div>
+          <div class="diff">+2 Today</div>
         </div>
       </div>
     </div>

@@ -2,7 +2,7 @@
   <div>
     <div style="height: 100vh; overflow: hidden; display: flex; align-items: center; justify-content: center">
       <div style="font-size: 40px">
-        无权访问  <router-link to="/">返回首页</router-link>
+        Access Denied  <router-link to="/">Back to Home</router-link>
       </div>
     </div>
   </div>

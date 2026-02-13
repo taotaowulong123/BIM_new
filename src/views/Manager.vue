@@ -3,23 +3,23 @@
       <header class="header-nav">
         <!-- 左侧导航 -->
         <div class="nav-left">
-          <router-link to="/model" class="nav-item" active-class="active">大屏</router-link>
+          <router-link to="/model" class="nav-item" active-class="active">Dashboard</router-link>
           <router-link
               :to="'/NewCharts/charts'"
               class="nav-item"
               :class="{ active: $route.path.startsWith('/NewCharts') }"
           >
-            气象
+            Weather
           </router-link>
-          <router-link to="/wind" class="nav-item" active-class="active">风</router-link>
-          <router-link to="/home" class="nav-item" active-class="active">系统</router-link>
-          <router-link to="/point-cloud" class="nav-item" active-class="active">点云</router-link>
+          <router-link to="/wind" class="nav-item" active-class="active">Wind</router-link>
+          <router-link to="/home" class="nav-item" active-class="active">System</router-link>
+          <router-link to="/point-cloud" class="nav-item" active-class="active">Point Cloud</router-link>
         </div>
 
         <!-- 中间标题 -->
         <div class="nav-title-container">
-          <div class="weather-info">☀️ 28°C 晴</div>
-          <div class="nav-title">结构健康监测可视化大屏</div>
+          <div class="weather-info">☀️ 28°C Sunny</div>
+          <div class="nav-title">SHM Visualization</div>
           <div class="date-info">{{ currentDate }}</div>
         </div>
 
@@ -30,9 +30,9 @@
               class="nav-item"
               :class="{ active: ['/model', '/NewCharts/charts', '/NewCharts/charts1', '/NewCharts/charts2', '/wind', '/home', 'point-cloud'].includes($route.path) }"
           >
-            首页
+            Home
           </router-link>
-          <span class="nav-item">后台</span>
+          <span class="nav-item">Admin</span>
         </div>
       </header>
 
@@ -53,7 +53,7 @@ onMounted(() => {
     const year = now.getFullYear()
     const month = String(now.getMonth() + 1).padStart(2, '0')
     const date = String(now.getDate()).padStart(2, '0')
-    const weekArr = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六']
+    const weekArr = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
     currentDate.value = `${year}-${month}-${date} ${weekArr[now.getDay()]}`
   }
   updateTime()
@@ -127,7 +127,7 @@ onMounted(() => {
 /* 通用导航项样式 */
 .nav-item {
   cursor: pointer;
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 600;
   color: #00eaff;
   transition: all 0.3s;
@@ -216,10 +216,10 @@ onMounted(() => {
 }
 
 .nav-title {
-  font-size: 38px;
+  font-size: 36px;
   font-weight: 800;
   color: #ffffff;
-  letter-spacing: 3px;
+  letter-spacing: 6px;
   text-shadow: 0 0 6px #00eaff, 0 0 12px #00eaff;
   white-space: nowrap;
   flex: 1;

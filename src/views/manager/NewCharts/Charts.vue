@@ -65,7 +65,7 @@ let newChart2 = null
 const option1 = ref({
   backgroundColor: 'transparent',
   title: {
-    text: 'Air Temperature 空气温度',
+    text: 'Air Temperature',
     left: 'center',
     top: 0,
     textStyle: {
@@ -107,11 +107,11 @@ const option1 = ref({
       color: '#00f6ff',
       fontSize: 12
     },
-    data: ['空气温度']
+    data: ['Air Temperature']
   },
   xAxis: {
     type: 'category',
-    name: 'Time 时间',
+    name: 'Time',
     nameLocation: 'middle',
     nameGap: 30,
     nameTextStyle: {
@@ -140,7 +140,7 @@ const option1 = ref({
   },
   yAxis: {
     type: 'value',
-    name: 'Temperature 温度(℃)',
+    name: 'Temperature (\u2103)',
     nameLocation: 'middle',
     nameGap: 50,
     nameRotate: 90,
@@ -168,7 +168,7 @@ const option1 = ref({
   },
   series: [
     {
-      name: '空气温度',
+      name: 'Air Temperature',
       data: [],
       type: 'line',
       smooth: false,
@@ -195,7 +195,7 @@ const option1 = ref({
 const option2 = ref({
   backgroundColor: 'transparent',
   title: {
-    text: 'Humidity 湿度',
+    text: 'Humidity',
     left: 'center',
     top: 0,
     textStyle: {
@@ -229,11 +229,11 @@ const option2 = ref({
     itemWidth: 10,
     itemHeight: 10,
     textStyle: { color: '#00f6ff', fontSize: 12 },
-    data: ['湿度']
+    data: ['Humidity']
   },
   xAxis: {
     type: 'category',
-    name: 'Time 时间',
+    name: 'Time',
     nameLocation: 'middle',
     nameGap: 30,
     nameTextStyle: { fontSize: 14, fontWeight: 'bold', color: '#00f6ff' },
@@ -244,7 +244,7 @@ const option2 = ref({
   },
   yAxis: {
     type: 'value',
-    name: 'Humidity 湿度(%)',
+    name: 'Humidity (%)',
     nameLocation: 'middle',
     nameGap: 40,
     nameRotate: 90,
@@ -255,7 +255,7 @@ const option2 = ref({
   },
   series: [
     {
-      name: '湿度',
+      name: 'Humidity',
       data: [],
       type: 'line',
       smooth: false,
@@ -277,7 +277,7 @@ const option2 = ref({
 const option3 = ref({
   backgroundColor: 'transparent',
   title: {
-    text: 'Hourly Rainfall 每小时降雨量',
+    text: 'Hourly Rainfall',
     left: 'center',
     top: 10,
     textStyle: {
@@ -303,11 +303,11 @@ const option3 = ref({
     itemWidth: 20,
     itemHeight: 10,
     textStyle: { color: '#00f6ff', fontSize: 12 },
-    data: ['降雨量']
+    data: ['Rainfall']
   },
   xAxis: {
     type: 'category',
-    name: 'Time 时间',
+    name: 'Time',
     nameLocation: 'middle',
     nameGap: 30,
     nameTextStyle: { fontSize: 14, fontWeight: 'bold', color: '#00f6ff' },
@@ -318,7 +318,7 @@ const option3 = ref({
   },
   yAxis: {
     type: 'value',
-    name: 'RainFall 降雨量 (mm)',
+    name: 'Rainfall (mm)',
     nameLocation: 'middle',
     nameGap: 50,
     nameRotate: 90,
@@ -329,7 +329,7 @@ const option3 = ref({
   },
   series: [
     {
-      name: '降雨量',
+      name: 'Rainfall',
       type: 'bar',
       data: [],
       itemStyle: {
@@ -347,7 +347,7 @@ const option3 = ref({
 const option4 = ref({
   backgroundColor: 'transparent',
   title: {
-    text: 'Solar Radiation 太阳辐射量',
+    text: 'Solar Radiation',
     left: 'center',
     top: 10,
     textStyle: {
@@ -376,11 +376,11 @@ const option4 = ref({
     itemWidth: 10,
     itemHeight: 10,
     textStyle: { color: '#00f6ff', fontSize: 12 },
-    data: ['太阳辐射']
+    data: ['Solar Radiation']
   },
   xAxis: {
     type: 'category',
-    name: 'Time 时间',
+    name: 'Time',
     nameLocation: 'middle',
     nameGap: 30,
     nameTextStyle: { fontSize: 14, fontWeight: 'bold', color: '#00f6ff' },
@@ -391,7 +391,7 @@ const option4 = ref({
   },
   yAxis: {
     type: 'value',
-    name: 'Intensity 强度(W/㎡)',
+    name: 'Intensity (W/\u33a1)',
     nameLocation: 'middle',
     nameGap: 50,
     nameRotate: 90,
@@ -402,7 +402,7 @@ const option4 = ref({
   },
   series: [
     {
-      name: '太阳辐射',
+      name: 'Solar Radiation',
       data: [],
       type: 'line',
       smooth: false,

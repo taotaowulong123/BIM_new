@@ -1,34 +1,34 @@
 <template>
   <div class="work-order-modal">
     <div class="work-order-content">
-      <h2>挂载巡检任务</h2>
+      <h2>Mount Inspection Task</h2>
       <!--
         使用 @submit.prevent 来调用我们的跳转函数。
         这可以确保用户按回车键也能触发。
       -->
       <form @submit.prevent="submitAndNavigate">
         <div class="form-group">
-          <label for="taskName">任务名称:</label>
+          <label for="taskName">Task Name:</label>
           <input type="text" id="taskName" v-model="task.name">
         </div>
         <div class="form-group">
-          <label for="inspectionLocation">被巡检构件:</label>
+          <label for="inspectionLocation">Inspected Element:</label>
           <div
               id="inspectionLocation"
               class="location-picker"
           >
-            {{ task.location || '（选填）' }}
+            {{ task.location || '(Optional)' }}
           </div>
         </div>
         <div class="form-group">
-          <label for="inspectionDate">巡检日期:</label>
+          <label for="inspectionDate">Inspection Date:</label>
           <input type="date" id="inspectionDate" v-model="task.date">
         </div>
         <div class="form-actions">
           <!-- 取消按钮依然需要通知父组件关闭自己 -->
-          <button type="button" @click="emit('close')">取消</button>
+          <button type="button" @click="emit('close')">Cancel</button>
           <!-- 这个按钮的类型是 submit，它会触发 form 的 submit 事件 -->
-          <button type="submit">确定</button>
+          <button type="submit">Confirm</button>
         </div>
       </form>
     </div>

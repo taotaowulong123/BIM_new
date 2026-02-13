@@ -3,17 +3,17 @@
     <!-- 头部控制区域 -->
     <div class="header-panel">
       <div class="header-title-bar">
-        <h1 class="page-title">3D点云可视化</h1>
+        <h1 class="page-title">3D Point Cloud Visualization</h1>
         <div>
           <el-button
               :type="showRenderSettings ? 'primary' : 'default'"
               @click="showRenderSettings = !showRenderSettings">
-            渲染设置
+            Render Settings
           </el-button>
           <el-button
               :type="showConnectSettings ? 'primary' : 'default'"
               @click="showConnectSettings = !showConnectSettings">
-            连接设置
+            Connection Settings
           </el-button>
         </div>
       </div>
@@ -22,68 +22,68 @@
       <div v-show="showConnectSettings || showRenderSettings" class="settings-area">
         <!-- 连接设置 -->
         <el-card v-if="showConnectSettings" class="settings-card" body-style="padding: 15px;">
-          <template #header><span class="card-header-title">连接配置</span></template>
+          <template #header><span class="card-header-title">Connection Config</span></template>
           <el-form label-position="top" size="small">
             <el-form-item>
               <template #label>
-                <span style="color: white;">WebSocket地址:</span>
+                <span style="color: white;">WebSocket URL:</span>
               </template>
               <el-input v-model="wsUrl" placeholder="ws://ip:port" :disabled="isConnectingOrConnected" />
             </el-form-item>
             <el-form-item>
               <template #label>
-                <span style="color: white;">点云ROS话题:</span>
+                <span style="color: white;">Point Cloud ROS Topic:</span>
               </template>
               <el-input v-model="pointCloudTopic" placeholder="/tower/mapping/cloud_colored" :disabled="isConnectingOrConnected" />
             </el-form-item>
             <el-form-item>
               <template #label>
-                <span style="color: white;">里程计ROS话题:</span>
+                <span style="color: white;">Odometry ROS Topic:</span>
               </template>
               <el-input v-model="odometryTopic" placeholder="/tower/mapping/odometry" :disabled="isConnectingOrConnected" />
             </el-form-item>
-            <el-button type="primary" @click="handleConnect" v-if="!isConnected">连接</el-button>
-            <el-button type="danger" @click="handleDisconnect" v-if="isConnected">断开</el-button>
+            <el-button type="primary" @click="handleConnect" v-if="!isConnected">Connect</el-button>
+            <el-button type="danger" @click="handleDisconnect" v-if="isConnected">Disconnect</el-button>
           </el-form>
         </el-card>
 
         <!-- 渲染设置 -->
         <el-card v-if="showRenderSettings" class="settings-card" body-style="padding: 15px;">
           <template #header>
-            <span class="card-header-title" style="color: white;">3D渲染设置</span>
+            <span class="card-header-title" style="color: white;">3D Render Settings</span>
           </template>
           <el-form label-position="top" size="small">
             <el-form-item>
-              <template #label><span style="color: white;">点大小</span></template>
+              <template #label><span style="color: white;">Point Size</span></template>
               <el-slider v-model="renderSettings.pointSize" :min="1" :max="10" :step="0.1" />
             </el-form-item>
           </el-form>
           <el-divider />
-          <span class="card-header-title" style="color: white;">点云累积设置</span>
+          <span class="card-header-title" style="color: white;">Point Cloud Accumulation</span>
           <el-form label-position="top" size="small" style="margin-top: 15px;">
             <el-row :gutter="20">
               <el-col :span="8">
                 <el-form-item>
-                  <template #label><span style="color: white;">累积模式</span></template>
+                  <template #label><span style="color: white;">Accumulate</span></template>
                   <el-switch v-model="renderSettings.accumulateMode" />
                 </el-form-item>
               </el-col>
               <el-col :span="8">
                 <el-form-item>
-                  <template #label><span style="color: white;">智能优化</span></template>
+                  <template #label><span style="color: white;">Smart Optimize</span></template>
                   <el-switch disabled /> <small style="color: white;"></small>
                 </el-form-item>
               </el-col>
               <el-col :span="8">
                 <el-form-item>
-                  <template #label><span style="color: white;">时间着色</span></template>
+                  <template #label><span style="color: white;">Time Coloring</span></template>
                   <el-switch v-model="renderSettings.colorByTime" />
                 </el-form-item>
               </el-col>
             </el-row>
             <el-form-item>
-              <template #label><span style="color: white;">最大点数 (万)</span></template>
-              <el-slider v-model="renderSettings.maxPoints" :min="50" :max="500" :step="10" :format-tooltip="val => `${val}万`" />
+              <template #label><span style="color: white;">Max Points (x10K)</span></template>
+              <el-slider v-model="renderSettings.maxPoints" :min="50" :max="500" :step="10" :format-tooltip="val => `${val}0K`" />
             </el-form-item>
           </el-form>
         </el-card>
@@ -96,15 +96,15 @@
 
       <div class="overlay-ui-top-left">
         <div class="info-box stats-box">
-          <div class="info-title">📊 点云信息</div>
+          <div class="info-title">Point Cloud Info</div>
           <div style="color:#00eaff">
-            点数: <span class="text-yellow">{{ (pointCloudData?.pointCount || 0).toLocaleString() }}</span>
+            Points: <span class="text-yellow">{{ (pointCloudData?.pointCount || 0).toLocaleString() }}</span>
           </div>
           <div style="color:#00eaff">
-            模式: <span class="text-orange">{{ renderSettings.accumulateMode ? '累积' : '实时' }}</span>
+            Mode: <span class="text-orange">{{ renderSettings.accumulateMode ? 'Accumulate' : 'Real-time' }}</span>
           </div>
           <div style="color:#00eaff">
-            状态: <span :class="statusInfo.type === 'success' ? 'text-green' : 'text-red'">{{ statusInfo.message }}</span>
+            Status: <span :class="statusInfo.type === 'success' ? 'text-green' : 'text-red'">{{ statusInfo.message }}</span>
           </div>
         </div>
       </div>
@@ -112,49 +112,49 @@
 
       <div class="overlay-ui-top-right">
         <div class="info-box controls-box">
-          <div class="info-title">🎮 3D控制</div>
-          <div style="color: #00eaff">🖱️ 左键：旋转视图</div>
-          <div style="color: #00eaff">🖱️ 右键：平移视图</div>
-          <div style="color: #00eaff">🎡 滚轮：缩放视图</div>
+          <div class="info-title">3D Controls</div>
+          <div style="color: #00eaff">Left Click: Rotate</div>
+          <div style="color: #00eaff">Right Click: Pan</div>
+          <div style="color: #00eaff">Scroll: Zoom</div>
           <div class="buttons-group">
             <el-button size="small" @click="toggleFpv" :disabled="viewMode === 'tpv' || !latestPose" style="margin-left: 0.8rem">
-              {{ viewMode === 'fpv' ? '退出第一人称' : '进入第一人称' }}
+              {{ viewMode === 'fpv' ? 'Exit FPV' : 'Enter FPV' }}
             </el-button>
             <el-button size="small" @click="toggleTpv" :disabled="viewMode === 'fpv' || !latestPose">
-              {{ viewMode === 'tpv' ? '退出第三人称' : '进入第三人称' }}
+              {{ viewMode === 'tpv' ? 'Exit TPV' : 'Enter TPV' }}
             </el-button>
-            <el-button size="small" @click="resetCamera">重置视角</el-button>
-            <el-button size="small">视频流</el-button>
+            <el-button size="small" @click="resetCamera">Reset View</el-button>
+            <el-button size="small">Video Stream</el-button>
           </div>
 
           <div class="movement-controls">
             <div class="control-row">
-              <el-tooltip content="向前" placement="top">
+              <el-tooltip content="Forward" placement="top">
                 <el-button circle>
                   <el-icon><ArrowUp /></el-icon>
                 </el-button>
               </el-tooltip>
             </div>
             <div class="control-row">
-              <el-tooltip content="向左" placement="left">
+              <el-tooltip content="Left" placement="left">
                 <el-button circle>
                   <el-icon><ArrowLeft /></el-icon>
                 </el-button>
               </el-tooltip>
-              <el-tooltip content="暂停" placement="bottom">
+              <el-tooltip content="Pause" placement="bottom">
                 <!-- 为暂停按钮添加了 'pause-btn' class -->
                 <el-button circle class="pause-btn">
                   <el-icon><VideoPause /></el-icon>
                 </el-button>
               </el-tooltip>
-              <el-tooltip content="向右" placement="right">
+              <el-tooltip content="Right" placement="right">
                 <el-button circle>
                   <el-icon><ArrowRight /></el-icon>
                 </el-button>
               </el-tooltip>
             </div>
             <div class="control-row">
-              <el-tooltip content="向后" placement="bottom">
+              <el-tooltip content="Backward" placement="bottom">
                 <el-button circle>
                   <el-icon><ArrowDown /></el-icon>
                 </el-button>
@@ -414,10 +414,10 @@ watch(pointCloudData, (newData) => {
 
 const statusInfo = computed(() => {
   switch (connectionStatus.value) {
-    case 'connected': return { type: 'success', message: '已连接到ROS系统' };
-    case 'connecting': return { type: 'info', message: '正在连接...' };
-    case 'error': return { type: 'error', message: '连接失败' };
-    default: return { type: 'warning', message: '未连接' };
+    case 'connected': return { type: 'success', message: 'Connected to ROS' };
+    case 'connecting': return { type: 'info', message: 'Connecting...' };
+    case 'error': return { type: 'error', message: 'Connection Failed' };
+    default: return { type: 'warning', message: 'Disconnected' };
   }
 });
 

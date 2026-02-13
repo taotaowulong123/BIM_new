@@ -13,7 +13,7 @@ onMounted(() => {
   chart.setOption({
     backgroundColor: 'transparent',
     title: {
-      text: '构件缺陷占比',
+      text: 'Element Defect Distribution',
       left: 'center',
       top: 0,
       textStyle: {
@@ -41,7 +41,7 @@ onMounted(() => {
     },
     series: [
       {
-        name: '构件状态',
+        name: 'Element Status',
         type: 'pie',
         radius: ['35%', '70%'],
         avoidLabelOverlap: false,
@@ -59,10 +59,10 @@ onMounted(() => {
           }
         },
         data: [
-          { value: 45, name: '正常构件' },
-          { value: 20, name: '轻微缺陷' },
-          { value: 10, name: '中等缺陷' },
-          { value: 5, name: '严重缺陷' }
+          { value: 45, name: 'Normal' },
+          { value: 20, name: 'Minor Defect' },
+          { value: 10, name: 'Moderate Defect' },
+          { value: 5, name: 'Severe Defect' }
         ],
         itemStyle: {
           borderColor: '#001c3a',

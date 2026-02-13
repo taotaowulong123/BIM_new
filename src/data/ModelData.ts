@@ -164,6 +164,109 @@ export class ModelData {
         return this.levelDataMap;
     }
 
+    // Chinese-to-English translation map for common BIM element names
+    private static readonly nameTranslations: Record<string, string> = {
+        '表面': 'Surface',
+        '建筑地坪': 'Building Floor',
+        '道路': 'Road',
+        '主要道路': 'Main Road',
+        '一期范围': 'Phase 1 Boundary',
+        '附属场地': 'Ancillary Site',
+        '乒乓球台': 'Ping Pong Table',
+        '绿化': 'Landscaping',
+        '篮球场': 'Basketball Court',
+        '地形': 'Terrain',
+        '墙': 'Wall',
+        '楼板': 'Floor Slab',
+        '柱': 'Column',
+        '梁': 'Beam',
+        '门': 'Door',
+        '窗': 'Window',
+        '屋顶': 'Roof',
+        '楼梯': 'Stairs',
+        '栏杆': 'Railing',
+        '幕墙': 'Curtain Wall',
+        '结构基础': 'Foundation',
+        '天花板': 'Ceiling',
+        '家具': 'Furniture',
+        '场地': 'Site',
+        '管道': 'Pipe',
+        '风管': 'Duct',
+        '电缆桥架': 'Cable Tray',
+        '常规模型': 'Generic Model',
+        '体量': 'Mass',
+        '停车场': 'Parking Lot',
+        '围墙': 'Boundary Wall',
+        '大门': 'Gate',
+        '草地': 'Grass',
+        '树': 'Tree',
+        '灯': 'Light',
+        '电梯': 'Elevator',
+        '坡道': 'Ramp',
+        '地面': 'Ground',
+        '植物': 'Plant',
+        '水体': 'Water Body',
+        '桥': 'Bridge',
+        '隧道': 'Tunnel',
+        '模型列表': 'Model List',
+        '瓷砖': 'Ceramic Tile',
+        '矩形': 'Rectangle',
+        '棕榈树': 'Palm Tree',
+        '黄山栾树': 'Goldenrain Tree',
+        '常规': 'General',
+        '花岗岩': 'Granite',
+        '混凝土': 'Concrete',
+        '钢筋': 'Rebar',
+        '砖': 'Brick',
+        '石材': 'Stone',
+        '玻璃': 'Glass',
+        '金属': 'Metal',
+        '木材': 'Wood',
+        '沥青': 'Asphalt',
+        '铝': 'Aluminum',
+        '不锈钢': 'Stainless Steel',
+        '铁': 'Iron',
+        '铜': 'Copper',
+        '大理石': 'Marble',
+        '水泥': 'Cement',
+        '防水层': 'Waterproof Layer',
+        '保温层': 'Insulation Layer',
+        '涂料': 'Paint',
+        '石膏': 'Plaster',
+        '圆形': 'Circle',
+        '椭圆': 'Oval',
+        '三角形': 'Triangle',
+        '正方形': 'Square',
+        '香樟树': 'Camphor Tree',
+        '银杏树': 'Ginkgo Tree',
+        '松树': 'Pine Tree',
+        '柳树': 'Willow Tree',
+        '榕树': 'Banyan Tree',
+        '灌木': 'Shrub',
+        '花坛': 'Flower Bed',
+        '景观灯': 'Landscape Light',
+        '路灯': 'Street Light',
+        '消防栓': 'Fire Hydrant',
+        '垃圾桶': 'Trash Bin',
+        '长椅': 'Bench',
+        '雕塑': 'Sculpture',
+        '喷泉': 'Fountain',
+    };
+
+    private static translateName(name: string): string {
+        if (!name) return name;
+        // Exact match
+        if (ModelData.nameTranslations[name]) return ModelData.nameTranslations[name];
+        // Partial match with suffix (e.g., "乒乓球台02" → "Ping Pong Table 02")
+        for (const [cn, en] of Object.entries(ModelData.nameTranslations)) {
+            if (name.startsWith(cn)) {
+                const suffix = name.slice(cn.length);
+                return suffix ? `${en} ${suffix}` : en;
+            }
+        }
+        return name;
+    }
+
     public showSpaceTree(): Tree {
         this.getSpaceDatas();
 
@@ -172,7 +275,7 @@ export class ModelData {
         for (const [item, categoryData] of this.levelDataMap.entries()) {
             const showCategoryData: Tree = {
                 id: ElementData.id++, // 使用全局计数器
-                label: item, // 假设 item 是你想要的 label
+                label: ModelData.translateName(item), // 假设 item 是你想要的 label
                 children: [],
             };
 
@@ -180,7 +283,7 @@ export class ModelData {
             for (const [elementId, element] of categoryData.elementDataMap.entries()) {
                 showCategoryData.children.push({
                     id: elementId,
-                    label: element.name,
+                    label: ModelData.translateName(element.name),
                     checked: true
                 });
             }
@@ -191,7 +294,7 @@ export class ModelData {
         // 创建最终的树结构
         const spaceData: Tree = {
             id: 0,
-            label: this.name, // 假设 this.name 是根节点的标签
+            label: ModelData.translateName(this.name), // 假设 this.name 是根节点的标签
             children: showLevelDatas,
         };
 

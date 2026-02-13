@@ -43,14 +43,14 @@
 
 .lm_header .lm_tab {
   font-family: 'Orbitron', 'Microsoft YaHei', sans-serif;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: bold;
   color: #00eaff !important;
   background: transparent !important;
   text-shadow: 0 0 6px rgba(0, 234, 255, 0.8);
-  letter-spacing: 1px;
-  padding-left: 16px;
-  padding-right: 16px;
+  letter-spacing: 0.5px;
+  padding-left: 10px;
+  padding-right: 10px;
   border: none;
   box-shadow: none !important;
 }

@@ -3,7 +3,7 @@
     <!-- ✅ 自定义 loading 动画 -->
     <div v-if="View3DComponent.showLoading.value" class="custom-loading">
       <div class="spinner"></div>
-      <p class="loading-text">模型加载中...</p>
+      <p class="loading-text">Loading Model...</p>
     </div>
 
     <!-- 原有内容保持不变 -->

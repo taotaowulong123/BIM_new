@@ -2,56 +2,56 @@
   <div class="toolbar">
     <!-- 工具栏按钮组 -->
     <el-checkbox-group v-model="checkboxGroup" size="large" v-if="show">
-      <el-tooltip effect="dark" content="主视图" placement="top">
-        <el-checkbox-button @change="goHome" :key="'主视图'" :value="'主视图'">
+      <el-tooltip effect="dark" content="Home View" placement="top">
+        <el-checkbox-button @change="goHome" :key="'Home'" :value="'Home'">
           <el-icon><House /></el-icon>
         </el-checkbox-button>
       </el-tooltip>
 
-      <el-tooltip effect="dark" content="全屏" placement="top">
+      <el-tooltip effect="dark" content="Fullscreen" placement="top">
         <el-checkbox-button @change="fullScreen" :key="functions[0]" :value="functions[0]">
           <el-icon><FullScreen size="large" /></el-icon>
         </el-checkbox-button>
       </el-tooltip>
 
-      <el-tooltip effect="dark" content="剖切" placement="top">
+      <el-tooltip effect="dark" content="Section" placement="top">
         <el-checkbox-button @change="section" :key="functions[2]" :value="functions[2]">
           <el-icon><Crop size="large" /></el-icon>
         </el-checkbox-button>
       </el-tooltip>
 
-      <el-tooltip effect="dark" content="测量" placement="top">
+      <el-tooltip effect="dark" content="Measure" placement="top">
         <el-checkbox-button @change="measure" :key="functions[3]" :value="functions[3]">
           <el-icon><EditPen size="large" /></el-icon>
         </el-checkbox-button>
       </el-tooltip>
 
-      <el-tooltip effect="dark" content="漫游" placement="top">
+      <el-tooltip effect="dark" content="Roam" placement="top">
         <el-checkbox-button @change="firstPerson" :key="functions[4]" :value="functions[4]">
           <el-icon><UserFilled size="large" /></el-icon>
         </el-checkbox-button>
       </el-tooltip>
 
       <!-- 新增爆炸按钮 -->
-      <el-tooltip effect="dark" content="爆炸" placement="top">
+      <el-tooltip effect="dark" content="Explode" placement="top">
         <el-checkbox-button @change="explosion" :key="functions[11]" :value="functions[11]">
           <el-icon><Connection /></el-icon>
         </el-checkbox-button>
       </el-tooltip>
 
-      <el-tooltip effect="dark" content="显示地图" placement="top">
+      <el-tooltip effect="dark" content="Show Map" placement="top">
         <el-checkbox-button @change="showMap" :key="functions[8]" :value="functions[8]">
           <el-icon><MapLocation size="large" /></el-icon>
         </el-checkbox-button>
       </el-tooltip>
 
-      <el-tooltip effect="dark" content="传感器筛选" placement="top">
+      <el-tooltip effect="dark" content="Sensor Filter" placement="top">
         <el-checkbox-button @click="filterSensor" :key="functions[10]" :value="functions[10]">
           <el-icon><Cpu /></el-icon>
         </el-checkbox-button>
       </el-tooltip>
 
-      <el-tooltip effect="dark" content="挂载巡检任务" placement="top">
+      <el-tooltip effect="dark" content="Mount Inspection Task" placement="top">
         <el-checkbox-button
             @click.prevent="requestMountTask"
             key="mountTask"
@@ -61,20 +61,20 @@
         </el-checkbox-button>
       </el-tooltip>
 
-      <el-tooltip effect="dark" content="隐藏选中构件" placement="top">
+      <el-tooltip effect="dark" content="Hide Selected" placement="top">
         <el-checkbox-button @click.prevent="hideSelected" key="hideSelected" value="hideSelected">
           <el-icon><Hide /></el-icon>
         </el-checkbox-button>
       </el-tooltip>
 
-      <el-tooltip effect="dark" content="隐藏框选构件" placement="top">
+      <el-tooltip effect="dark" content="Box Select Hide" placement="top">
         <el-checkbox-button @click.prevent="boxSelectHide" key="boxSelectHide" value="boxSelectHide"
             :class="{ 'is-active-mode': isBoxSelectMode }">
           <el-icon><Crop /></el-icon>
         </el-checkbox-button>
       </el-tooltip>
 
-      <el-tooltip effect="dark" content="显示全部构件" placement="top">
+      <el-tooltip effect="dark" content="Show All" placement="top">
         <el-checkbox-button @click.prevent="showAll" key="showAll" value="showAll">
           <el-icon><View /></el-icon>
         </el-checkbox-button>
@@ -93,7 +93,7 @@
     <!-- 爆炸控制滑块 - 只在爆炸模式激活时显示 -->
     <div v-if="isExplosionActive" class="explosion-control">
       <div class="explosion-slider-block">
-        <span class="demonstration">爆炸范围</span>
+        <span class="demonstration">Explode Range</span>
         <el-slider
             v-model="explosionValue"
             :min="0"
@@ -114,7 +114,7 @@
         :with-header="false"
         class="sensor-drawer"
     >
-      <div class="drawer-title">传感器筛选</div>
+      <div class="drawer-title">Sensor Filter</div>
       <el-radio-group v-model="selectedSensorType" class="sensor-radio-group">
         <el-radio
             v-for="item in sensorOptions"
@@ -127,7 +127,7 @@
       <!-- ✅ 自定义关闭按钮 -->
       <div style="text-align: center; margin-top: 30px;">
         <el-button type="danger" size="small" @click="closeSensorFilter">
-          关闭传感器筛选
+          Close Sensor Filter
         </el-button>
       </div>
     </el-drawer>
@@ -157,8 +157,8 @@ const isWorkOrderVisible = ref(false);
 const show = ref(true)
 const checkboxGroup = ref([''])
 const functions = ref([
-  '全屏', '正交', '剖切', '测量', '漫游', '录制', '材质编辑', '模型编辑', '显示地图',
-  '构件筛选', '传感器筛选', '爆炸'
+  'Fullscreen', 'Orthographic', 'Section', 'Measure', 'Roam', 'Record', 'Material Edit', 'Model Edit', 'Show Map',
+  'Element Filter', 'Sensor Filter', 'Explode'
 ])
 
 const route = useRoute()
@@ -170,10 +170,10 @@ const isExplosionActive = ref(false)
 const explosionValue = ref(0)
 
 const sensorOptions = ref([
-  { label: '振动传感器', value: 'vibration' },
-  { label: '应力传感器', value: 'stress' },
-  { label: '位移传感器', value: 'displacement' },
-  { label: '温度传感器', value: 'temperature' },
+  { label: 'Vibration Sensor', value: 'vibration' },
+  { label: 'Stress Sensor', value: 'stress' },
+  { label: 'Displacement Sensor', value: 'displacement' },
+  { label: 'Temperature Sensor', value: 'temperature' },
 ])
 
 const filterSensor = () => {
@@ -182,7 +182,7 @@ const filterSensor = () => {
 
 // ✅ 页面加载时初始判断
 onMounted(() => {
-  showToolbar("显示地图", App.scene.showMap)
+  showToolbar("Show Map", App.scene.showMap)
 })
 
 // 关闭抽屉，不影响高亮状态
@@ -307,10 +307,10 @@ let rotationCtrl: Controller
 
 // 使用 reactive 追踪 GUI 控制的数据对象
 const location = reactive({
-  经度: 0,
-  维度: 0,
-  高度: 0,
-  角度: 0
+  Longitude: 0,
+  Latitude: 0,
+  Height: 0,
+  Rotation: 0
 })
 
 const showMap = () => {
@@ -325,10 +325,10 @@ const setMap = () => {
     gui.domElement.style.left = '50%'
     gui.domElement.style.top = '5px'
     gui.domElement.style.marginLeft = '-122px'
-    gui.root.title("经纬度设置")
+    gui.root.title("Geolocation Settings")
     document.getElementById("container")?.appendChild(gui.domElement)
 
-    lonCtrl = gui.add(location, "经度", -180, 180).onFinishChange(value => {
+    lonCtrl = gui.add(location, "Longitude", -180, 180).onFinishChange(value => {
       for (const m of App.scene.mapModels.values()) {
         m.gisData.longitude = value
         m.setGisData(m.gisData)
@@ -336,7 +336,7 @@ const setMap = () => {
       }
     })
 
-    latCtrl = gui.add(location, "维度", -90, 90).onFinishChange(value => {
+    latCtrl = gui.add(location, "Latitude", -90, 90).onFinishChange(value => {
       for (const m of App.scene.mapModels.values()) {
         m.gisData.latitude = value
         m.setGisData(m.gisData)
@@ -344,7 +344,7 @@ const setMap = () => {
       }
     })
 
-    heightCtrl = gui.add(location, "高度", -1000, 1000).onFinishChange(value => {
+    heightCtrl = gui.add(location, "Height", -1000, 1000).onFinishChange(value => {
       for (const m of App.scene.mapModels.values()) {
         m.gisData.height = value
         m.setGisData(m.gisData)
@@ -352,7 +352,7 @@ const setMap = () => {
       }
     })
 
-    rotationCtrl = gui.add(location, "角度", -180, 180).onFinishChange(value => {
+    rotationCtrl = gui.add(location, "Rotation", -180, 180).onFinishChange(value => {
       for (const m of App.scene.mapModels.values()) {
         m.gisData.rotation = value
         m.setGisData(m.gisData)
@@ -369,16 +369,16 @@ const setMap = () => {
       }
 
       // 设置 reactive 对象的值
-      location.经度 = m.gisData.longitude
-      location.维度 = m.gisData.latitude
-      location.高度 = m.gisData.height
-      location.角度 = m.gisData.rotation
+      location.Longitude = m.gisData.longitude
+      location.Latitude = m.gisData.latitude
+      location.Height = m.gisData.height
+      location.Rotation = m.gisData.rotation
 
       // 同步更新 GUI 控件显示
-      lonCtrl.setValue(location.经度)
-      latCtrl.setValue(location.维度)
-      heightCtrl.setValue(location.高度)
-      rotationCtrl.setValue(location.角度)
+      lonCtrl.setValue(location.Longitude)
+      latCtrl.setValue(location.Latitude)
+      heightCtrl.setValue(location.Height)
+      rotationCtrl.setValue(location.Rotation)
       break
     }
 
@@ -392,7 +392,7 @@ const setMap = () => {
 
 
 const showToolbar = (name: string, add: boolean) => {
-  if (name === "显示地图") setMap()
+  if (name === "Show Map") setMap()
   if (add && !checkboxGroup.value.includes(name)) {
     checkboxGroup.value.push(name)
     return

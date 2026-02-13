@@ -24,7 +24,7 @@ const Chart2 = ref(null);
 const option1 = {
   backgroundColor: 'transparent',
   title: {
-    text: 'Real Time Displacement 实时位移',
+    text: 'Real Time Displacement',
     left: 'center',
     top: 10,
     textStyle: {
@@ -69,7 +69,7 @@ const option1 = {
   },
   xAxis: {
     type: 'category',
-    name: 'Time 时间',
+    name: 'Time',
     nameLocation: 'middle',
     nameGap: 30,
     data: [], // 请填入时间数据
@@ -93,7 +93,7 @@ const option1 = {
   },
   yAxis: {
     type: 'value',
-    name: 'Displacement 位移 (mm)',
+    name: 'Displacement (mm)',
     nameLocation: 'middle',
     nameGap: 30,
     nameTextStyle: {

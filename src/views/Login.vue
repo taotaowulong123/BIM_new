@@ -5,7 +5,7 @@
         <i class="fas fa-graduation-cap" style="font-size: 80px; color: #1e3d59; margin-bottom: 10px;"></i>
       </div>
       <div style="text-align: center; margin-top: 6px;">
-        <p style="font-size: 45px; font-weight: bold; margin-bottom: 10px;"> 结 构 健 康 监 测 系 统 </p>
+        <p style="font-size: 45px; font-weight: bold; margin-bottom: 10px;"> Structural Health Monitoring System </p>
         <p style="font-size: 35px; font-weight: bold; white-space: nowrap; margin-bottom: 20px; font-family: 'Lucida Calligraphy', cursive, serif, sans-serif;">Structural Health Monitoring System</p>
       </div>
     </div>
@@ -16,44 +16,44 @@
       </div>
       <div style="flex: 1; display: flex; align-items: center; justify-content: center">
         <el-form :model="user" style="width: 80%" :rules="rules" ref="loginRef">
-          <div style="font-size: 24px; font-weight: bold; text-align: center; margin-bottom: 30px">欢迎登录后台管理系统</div>
+          <div style="font-size: 24px; font-weight: bold; text-align: center; margin-bottom: 30px">Welcome to Login</div>
           <el-form-item prop="username" style="margin-bottom: 20px;">
-            <el-input prefix-icon="el-icon-user" size="medium" placeholder="请输入账号" v-model="user.username"></el-input>
+            <el-input prefix-icon="el-icon-user" size="medium" placeholder="Enter username" v-model="user.username"></el-input>
           </el-form-item>
           <el-form-item prop="password" style="margin-bottom: 20px;">
-            <el-input prefix-icon="el-icon-lock" size="medium" show-password placeholder="请输入密码" v-model="user.password"></el-input>
+            <el-input prefix-icon="el-icon-lock" size="medium" show-password placeholder="Enter password" v-model="user.password"></el-input></el-input>
           </el-form-item>
           <el-form-item prop="code" style="margin-bottom: 20px;">
             <div style="display: flex">
-              <el-input placeholder="请输入验证码" prefix-icon="el-icon-circle-check" size="medium" style="flex: 1" v-model="user.code"></el-input>
+              <el-input placeholder="Enter verification code" prefix-icon="el-icon-circle-check" size="medium" style="flex: 1" v-model="user.code"></el-input>
               <div style="flex: 1; height: 36px">
                 <valid-code @update:value="getCode" />
               </div>
             </div>
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" style="width: 100%" @click="login">登 录</el-button>
+            <el-button type="primary" style="width: 100%" @click="login">Login</el-button>
           </el-form-item>
           <div style="display: flex; margin-top: 20px;">
-            <div style="flex: 1">还没有账号？请 <span style="color: #0f9876; cursor: pointer" @click="$router.push('/register')">注册</span></div>
-            <div style="flex: 1; text-align: right"><span style="color: #0f9876; cursor: pointer" @click="handleForgetPass">忘记密码</span></div>
+            <div style="flex: 1">Don't have an account? <span style="color: #0f9876; cursor: pointer" @click="$router.push('/register')">Register</span></div>
+            <div style="flex: 1; text-align: right"><span style="color: #0f9876; cursor: pointer" @click="handleForgetPass">Forgot Password</span></div>
           </div>
         </el-form>
       </div>
     </div>
 
-    <el-dialog title="忘记密码" :visible.sync="forgetPassDialogVis" width="30%">
+    <el-dialog title="Forgot Password" :visible.sync="forgetPassDialogVis" width="30%">
       <el-form :model="forgetUserForm" label-width="80px" style="padding-right: 20px">
-        <el-form-item label="用户名">
-          <el-input v-model="forgetUserForm.username" autocomplete="off" placeholder="请输入用户名"></el-input>
+        <el-form-item label="Username">
+          <el-input v-model="forgetUserForm.username" autocomplete="off" placeholder="Enter username"></el-input>
         </el-form-item>
-        <el-form-item label="手机号">
-          <el-input v-model="forgetUserForm.phone" autocomplete="off" placeholder="请输入手机号"></el-input>
+        <el-form-item label="Phone">
+          <el-input v-model="forgetUserForm.phone" autocomplete="off" placeholder="Enter phone number"></el-input>
         </el-form-item>
       </el-form>
       <div slot="footer" class="dialog-footer">
-        <el-button @click="forgetPassDialogVis = false">取 消</el-button>
-        <el-button type="primary" @click="resetPassword">确 定</el-button>
+        <el-button @click="forgetPassDialogVis = false">Cancel</el-button>
+        <el-button type="primary" @click="resetPassword">Confirm</el-button>
       </div>
     </el-dialog>
 
@@ -74,9 +74,9 @@ export default {
     // 验证码校验
     const validateCode = (rule, value, callback) => {
       if (value === '') {
-        callback(new Error('请输入验证码'))
+        callback(new Error('Please enter verification code'))
       } else if (value.toLowerCase() !== this.code) {
-        callback(new Error('验证码错误'))
+        callback(new Error('Incorrect verification code'))
       } else {
         callback()
       }
@@ -93,10 +93,10 @@ export default {
       },
       rules: {
         username: [
-          { required: true, message: '请输入账号', trigger: 'blur' },
+          { required: true, message: 'Please enter username', trigger: 'blur' },
         ],
         password: [
-          { required: true, message: '请输入密码', trigger: 'blur' },
+          { required: true, message: 'Please enter password', trigger: 'blur' },
         ],
         code: [
           { validator: validateCode, trigger: 'blur' }
@@ -116,7 +116,7 @@ export default {
       console.log('Reset Password Request:', this.forgetUserForm);
       this.$request.put('/password', this.forgetUserForm).then(res => {
         if (res.code === '200') {
-          this.$message.success('重置成功')
+          this.$message.success('Password reset successfully')
           this.forgetPassDialogVis = false
         } else {
           this.$message.error(res.msg)
@@ -133,7 +133,7 @@ export default {
           this.$request.axiosInstance.post('/login', this.user).then(res => {
             if (res.code === '200') {
               this.$router.push('/model')
-              this.$message.success('登录成功')
+              this.$message.success('Login successful')
               localStorage.setItem("honey-user", JSON.stringify(res.data))  // 存储用户数据
             } else {
               this.$message.error(res.msg)

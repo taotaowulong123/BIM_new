@@ -88,7 +88,7 @@ const arrowPoints = ref('')
 const option1 = ref({
   backgroundColor: 'transparent',
   title: {
-    text: '1-min Mean Speed 1分钟平均风速',
+    text: '1-min Mean Wind Speed',
     left: 'center',
     top: 10,
     textStyle: {
@@ -138,7 +138,7 @@ const option1 = ref({
   },
   xAxis: {
     type: 'category',
-    name: 'Time 时间',
+    name: 'Time',
     nameLocation: 'middle',
     nameGap: 30,
     nameTextStyle: {
@@ -168,7 +168,7 @@ const option1 = ref({
   },
   yAxis: {
     type: 'value',
-    name: 'Wind Speed 风速(m/s)',
+    name: 'Wind Speed (m/s)',
     nameLocation: 'center',
     nameRotate: 90,
     nameGap: 40,
@@ -198,7 +198,7 @@ const option1 = ref({
   },
   series: [
     {
-      name: '风速',
+      name: 'Wind Speed',
       type: 'line',
       smooth: true,
       symbol: 'circle',
@@ -245,7 +245,7 @@ const option1 = ref({
 const option2 = ref({
   backgroundColor: 'transparent',
   title: {
-    text: '1-min Mean Speed 1分钟平均风向',
+    text: '1-min Mean Wind Direction',
     left: 'center',
     top: 10,
     textStyle: {
@@ -293,7 +293,7 @@ const option2 = ref({
   },
   xAxis: {
     type: 'category',
-    name: 'Time 时间',
+    name: 'Time',
     nameLocation: 'middle',
     nameGap: 30,
     nameTextStyle: {
@@ -323,7 +323,7 @@ const option2 = ref({
   },
   yAxis: {
     type: 'value',
-    name: 'Wind Direction 风向(°)',
+    name: 'Wind Direction (°)',
     nameLocation: 'center',
     nameRotate: 90,
     nameGap: 40,
@@ -353,7 +353,7 @@ const option2 = ref({
   },
   series: [
     {
-      name: '风向',
+      name: 'Wind Direction',
       type: 'line',
       smooth: true,
       symbol: 'circle',

@@ -51,7 +51,7 @@ export default {
       activeMenu:'',
       option1: {
         title: {
-          text: 'Air Temperature 空气温度',
+          text: 'Air Temperature',
           left: 'center',
           top: 0,
           textStyle: {
@@ -97,7 +97,7 @@ export default {
         },
         xAxis: [{
           type: 'category',
-          name: 'Date 日期',
+          name: 'Date',
           nameLocation: 'middle',
           nameGap: 35,
           nameTextStyle: {
@@ -120,7 +120,7 @@ export default {
         }],
         yAxis: {
           type: 'value',
-          name: 'Temperature 温度(℃)',
+          name: 'Temperature (\u2103)',
           nameLocation: 'middle',
           nameGap: 40,
           nameRotate: 90,
@@ -148,7 +148,7 @@ export default {
         },
         series: [
           {
-            name: '最大值',
+            name: 'Max',
             type: 'line',
             smooth: true,
             symbol: 'none',
@@ -168,7 +168,7 @@ export default {
             data: [] // maxData
           },
           {
-            name: '最小值',
+            name: 'Min',
             type: 'line',
             smooth: true,
             symbol: 'none',
@@ -195,7 +195,7 @@ export default {
       },
       option2: {
         title: {
-          text: 'Humidity 湿度',
+          text: 'Humidity',
           left: 'center',
           top: 0,
           textStyle: {
@@ -233,7 +233,7 @@ export default {
         },
         xAxis: [{
           type: 'category',
-          name: 'Date 日期',
+          name: 'Date',
           nameLocation: 'middle',
           nameGap: 35,
           nameTextStyle: {
@@ -263,7 +263,7 @@ export default {
         }],
         yAxis: {
           type: 'value',
-          name: 'Humidity 湿度(%)',
+          name: 'Humidity (%)',
           nameLocation: 'middle',
           nameGap: 30,
           nameRotate: 90,
@@ -291,7 +291,7 @@ export default {
         },
         series: [
           {
-            name: '上边界',
+            name: 'Upper Bound',
             type: 'line',
             smooth: true,
             symbol: 'none',
@@ -309,7 +309,7 @@ export default {
             data: []
           },
           {
-            name: '下边界',
+            name: 'Lower Bound',
             type: 'line',
             smooth: true,
             symbol: 'none',
@@ -330,7 +330,7 @@ export default {
       },
       option3: {
         title: {
-          text: 'Daily Total Rainfall 日总降雨量',
+          text: 'Daily Total Rainfall',
           left: 'center',
           top: 10,
           textStyle: {
@@ -370,7 +370,7 @@ export default {
         },
         xAxis: {
           type: 'category',
-          name: 'Date 日期 (2025-03)',
+          name: 'Date (2025-03)',
           nameLocation: 'middle',
           nameGap: 35,
           nameTextStyle: {
@@ -406,7 +406,7 @@ export default {
         },
         yAxis: {
           type: 'value',
-          name: 'RainFall 降雨量 (mm)',
+          name: 'Rainfall (mm)',
           nameLocation: 'middle',
           nameGap: 40,
           nameRotate: 90,
@@ -434,7 +434,7 @@ export default {
         },
         series: [
           {
-            name: '日总降雨量',
+            name: 'Daily Rainfall',
             type: 'bar',
             data: [],
             itemStyle: {
@@ -458,7 +458,7 @@ export default {
       },
       option4: {
         title: {
-          text: 'Daily Total Solar Radiation 日太阳总辐射量',
+          text: 'Daily Total Solar Radiation',
           left: 'center',
           top: 10,
           textStyle: {
@@ -501,7 +501,7 @@ export default {
         },
         xAxis: {
           type: 'category',
-          name: 'Time 时间',
+          name: 'Time',
           nameLocation: 'middle',
           nameGap: 35,
           nameTextStyle: {
@@ -540,7 +540,7 @@ export default {
         },
         yAxis: {
           type: 'value',
-          name: 'Intensity 强度(W/㎡)',
+          name: 'Intensity (W/\u33a1)',
           nameLocation: 'middle',
           nameGap: 40,
           nameRotate: 90,
@@ -633,7 +633,7 @@ export default {
         this.Chart1.setOption(this.option1);
         this.Chart1.setOption({
           xAxis: {
-            name: `Date 日期 (${this.selectedDate.getFullYear()}-${(this.selectedDate.getMonth() + 1).toString().padStart(2, '0')})`,
+            name: `Date (${this.selectedDate.getFullYear()}-${(this.selectedDate.getMonth() + 1).toString().padStart(2, '0')})`,
           }
         });
       })
@@ -658,7 +658,7 @@ export default {
         this.Chart2.setOption(this.option2);
         this.Chart2.setOption({
           xAxis: {
-            name: `Date 日期 (${this.selectedDate.getFullYear()}-${(this.selectedDate.getMonth() + 1).toString().padStart(2, '0')})`,
+            name: `Date (${this.selectedDate.getFullYear()}-${(this.selectedDate.getMonth() + 1).toString().padStart(2, '0')})`,
           }
         });
       })
@@ -690,7 +690,7 @@ export default {
         this.Chart3.setOption(this.option3);
         this.Chart3.setOption({
           xAxis: {
-            name: `Date 日期 (${this.selectedDate.getFullYear()}-${(this.selectedDate.getMonth() + 1).toString().padStart(2, '0')})`,
+            name: `Date (${this.selectedDate.getFullYear()}-${(this.selectedDate.getMonth() + 1).toString().padStart(2, '0')})`,
             nameLocation: 'middle',
             nameGap: 30,
             nameTextStyle: {
@@ -738,7 +738,7 @@ export default {
         this.Chart4.setOption(this.option4);
         this.Chart4.setOption({
           xAxis: {
-            name: `Date 日期 (${this.selectedDate.getFullYear()}-${(this.selectedDate.getMonth() + 1).toString().padStart(2, '0')})`,
+            name: `Date (${this.selectedDate.getFullYear()}-${(this.selectedDate.getMonth() + 1).toString().padStart(2, '0')})`,
             nameLocation: 'middle',
             nameGap: 30,
             nameTextStyle: {

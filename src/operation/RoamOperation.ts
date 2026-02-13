@@ -278,23 +278,23 @@ export class RoamOperation extends OperationBase {
             this.gui.domElement.style.marginLeft = "-122px"
             roamtoolbar.appendChild(this.gui.domElement);
             roamtoolbar.style.display
-            this.gui.root.title("漫游设置")
-            this.gui.add({ 漫游速度: 5 }, '漫游速度', 1, 100).onChange((value) => {
+            this.gui.root.title("Roam Settings")
+            this.gui.add({ Speed: 5 }, 'Speed', 1, 100).onChange((value) => {
                 this.firstPersonSpeed = value / 1000
                 window.setTimeout(() => {
                     App.scene.goldenContainer.focus();
                 }, 100);
             });
-            this.gui.add({ 重力: false }, "重力").onChange((value) => {
+            this.gui.add({ Gravity: false }, "Gravity").onChange((value) => {
                 this.setGravity(value)
             });
-            this.gui.add({ 碰撞: false }, "碰撞").onChange((value) => {
+            this.gui.add({ Collision: false }, "Collision").onChange((value) => {
                 this.collision = value
                 window.setTimeout(() => {
                     App.scene.goldenContainer.focus();
                 }, 100);
             });
-            this.gui.add({ 焦距: App.scene.camera["fov"] }, '焦距', 1, 100).onChange((value) => {
+            this.gui.add({ FOV: App.scene.camera["fov"] }, 'FOV', 1, 100).onChange((value) => {
                 App.scene.camera["fov"]=value;
                 App.scene.raycaster.getDepthByGPU(null,0)
                 // App.scene.controls.update()

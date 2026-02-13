@@ -25,29 +25,29 @@ const routes = [
             {
                 path: 'model',
                 name: 'Model',
-                meta: { name: '模型展示' },
+                meta: { name: 'Model View' },
                 component: Model
             },
             {
                 path: '403',
                 name: 'Auth',
-                meta: { name: '无权限' },
+                meta: { name: 'No Permission' },
                 component: Auth
             },
             {
                 path: 'NewCharts',
                 name: 'NewCharts',
-                meta: { name: '监测数据' },
+                meta: { name: 'Monitoring Data' },
                 component: NewCharts,
                 redirect: '/NewCharts/charts',
                 children: [
-                    { path: 'charts', name: 'realDate', meta: { name: '监测数据' }, component: Charts },
-                    { path: 'charts1', name: 'Charts1', meta: { name: '监测数据' }, component: Charts1 },
-                    { path: 'charts2', name: 'Charts2', meta: { name: '监测数据' }, component: Charts2 },
+                    { path: 'charts', name: 'realDate', meta: { name: 'Monitoring Data' }, component: Charts },
+                    { path: 'charts1', name: 'Charts1', meta: { name: 'Monitoring Data' }, component: Charts1 },
+                    { path: 'charts2', name: 'Charts2', meta: { name: 'Monitoring Data' }, component: Charts2 },
                 ]
             },
-            { path: '/home', name: 'Home', meta: { name: '系统' }, component: Home },
-            { path: '/wind', name: 'Wind', meta: { name: '监测数据' }, component: Wind },
+            { path: '/home', name: 'Home', meta: { name: 'System' }, component: Home },
+            { path: '/wind', name: 'Wind', meta: { name: 'Monitoring Data' }, component: Wind },
             {
                 path: '/point-cloud',
                 name: 'PointCloud',
@@ -56,7 +56,7 @@ const routes = [
         ]
     },
     { path: '/login', name: 'Login', component: Login },
-    { path: '/register', name: 'Register', meta: { name: '注册' }, component: Register },
+    { path: '/register', name: 'Register', meta: { name: 'Register' }, component: Register },
 ];
 
 // 创建路由实例
@@ -69,7 +69,7 @@ const router = createRouter({
 router.beforeEach((to, from, next) => {
     let adminPaths = ['/user'];
     let user = JSON.parse(localStorage.getItem('honey-user') || '{}');
-    if (user.role !== '管理员' && adminPaths.includes(to.path)) {
+    if (user.role !== 'Admin' && adminPaths.includes(to.path)) {
         next('/403');
     } else {
         next();

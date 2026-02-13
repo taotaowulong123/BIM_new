@@ -16,7 +16,7 @@ const miniRowConfig: LayoutConfig = {
                 content: [
                     {
                         type: "component",
-                        title: "构件筛选",
+                        title: "Element Filter",
                         header: { show: "top", popout: false },
                         componentType: "ProjectViewComponent",
                         componentState: {  },
@@ -25,7 +25,7 @@ const miniRowConfig: LayoutConfig = {
                     },
                     {
                         type: "component",
-                        title: "构件信息",
+                        title: "Element Info",
                         header: { show: "top", popout: false },
                         componentType: "AttributeView",
                         componentState: {  },
@@ -35,7 +35,7 @@ const miniRowConfig: LayoutConfig = {
             },
             {
                 type: "component",
-                title: "模型展示",
+                title: "Model View",
                 header: { show: false },  // 隐藏标题
                 componentType: "View3D",
                 componentState: {  },

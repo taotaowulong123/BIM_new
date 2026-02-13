@@ -58,24 +58,51 @@ const attributes = ref([])
 const activeNames = ref([])
 const metrics = MetricsViewComponent.metrics;
 
+// Group name translations (collapse panel headers only)
+const groupNameTranslations: Record<string, string> = {
+  '尺寸标注': 'Dimensions',
+  '约束': 'Constraints',
+  '标识数据': 'Identity Data',
+  'IFC 参数': 'IFC Parameters',
+  '阶段化': 'Phasing',
+  '结构': 'Structure',
+  '其他': 'Other',
+  '材质和装饰': 'Materials and Finishes',
+  '分析属性': 'Analytical Properties',
+  '构造': 'Construction',
+  '图形': 'Graphics',
+  '常规': 'General',
+  '机械': 'Mechanical',
+  '电气': 'Electrical',
+  '给排水': 'Plumbing',
+  '能量分析': 'Energy Analysis',
+  '文字': 'Text',
+  '可见性': 'Visibility',
+  '数据': 'Data',
+  '几何图形': 'Geometry',
+};
+const translateGroupName = (name: string): string => {
+  return groupNameTranslations[name] || name;
+};
+
 // 协调缓存服务实例（LRU缓存 + 批量合并请求 + 视锥预取）
 const cacheService = PropertyCacheService.getInstance(20000);
 
 // 默认空结构
 const emptyAttributes = [
   {
-    name: "基础数据",
+    name: "Basic Data",
     attributes: [
       { name: "name", value: "--" },
       { name: "ElementID", value: "--" }
     ]
   },
   {
-    name: "约束",
+    name: "Constraints",
     attributes: [
-      { name: "明细表标高", value: "--" },
-      { name: "工作平面", value: "--" },
-      { name: "相对主体的偏移", value: "--" }
+      { name: "Schedule Level", value: "--" },
+      { name: "Work Plane", value: "--" },
+      { name: "Offset from Host", value: "--" }
     ]
   }
 ];
@@ -83,7 +110,7 @@ const emptyAttributes = [
 onMounted(() => {
   AttributeViewComponent.showElementData = showElementData;
   attributes.value = emptyAttributes;
-  activeNames.value = ["基础数据", "约束"];
+  activeNames.value = ["Basic Data", "Constraints"];
 
   const instance = getCurrentInstance();
   const requestInstance = instance?.appContext.config.globalProperties.$request;
@@ -126,10 +153,10 @@ const buildAttributesFromDb = (dbProperty: any) => {
   let groups = [];
   groups.push({ name: "name", value: dbProperty.name || "--" });
   groups.push({ name: "ElementID", value: dbProperty.elementId || "--" });
-  datas.push({ name: "基础数据", attributes: groups });
-  names.push("基础数据");
+  datas.push({ name: "Basic Data", attributes: groups });
+  names.push("Basic Data");
 
-  // 解析Parameters JSON
+  // Parse Parameters JSON
   if (dbProperty.properties) {
     try {
       let params = dbProperty.properties;
@@ -137,8 +164,13 @@ const buildAttributesFromDb = (dbProperty: any) => {
         params = JSON.parse(params);
       }
       for (let group of params) {
-        datas.push({ name: group.GroupName, attributes: group.Parameters });
-        names.push(group.GroupName);
+        const groupAttrs = group.Parameters.map((p: any) => ({
+          name: p.name,
+          value: String(p.value ?? '')
+        }));
+        const gName = translateGroupName(group.GroupName);
+        datas.push({ name: gName, attributes: groupAttrs });
+        names.push(gName);
       }
     } catch (e) {
       console.warn('解析属性JSON失败:', e);
@@ -160,20 +192,25 @@ const buildAttributesFromUserData = (element: ElementData) => {
     if (name != "Parameters") {
       if (name == "UniqueId" || name == "modelID") continue;
       let value = element.useData[name];
-      let data = { name, value: Array.isArray(value) ? value[0] : value };
+      let data = { name: name, value: String(Array.isArray(value) ? value[0] : value) };
       groups.push(data);
     }
   }
 
   if (groups.length > 0) {
-    datas.push({ name: "基础数据", attributes: groups });
-    names.push("基础数据");
+    datas.push({ name: "Basic Data", attributes: groups });
+    names.push("Basic Data");
   }
 
   if (element.useData.Parameters) {
     for (let group of element.useData.Parameters) {
-      datas.push({ name: group.GroupName, attributes: group.Parameters });
-      names.push(group.GroupName);
+      const groupAttrs = group.Parameters.map((p: any) => ({
+        name: p.name,
+        value: String(p.value ?? '')
+      }));
+      const gName = translateGroupName(group.GroupName);
+      datas.push({ name: gName, attributes: groupAttrs });
+      names.push(gName);
     }
   }
 
@@ -187,7 +224,7 @@ const showElementData = async (element: ElementData | null, pickTime?: number) =
 
   if (!element) {
     attributes.value = emptyAttributes;
-    activeNames.value = ["基础数据", "约束"];
+    activeNames.value = ["Basic Data", "Constraints"];
     MetricsViewComponent.visible.value = false;
     return;
   }
@@ -208,7 +245,7 @@ const showElementData = async (element: ElementData | null, pickTime?: number) =
     attributes.value = buildAttributesFromUserData(element);
   } else {
     attributes.value = emptyAttributes;
-    activeNames.value = ["基础数据", "约束"];
+    activeNames.value = ["Basic Data", "Constraints"];
   }
   const tDecode = performance.now() - tDecodeStart;
 
@@ -225,12 +262,11 @@ const showElementData = async (element: ElementData | null, pickTime?: number) =
   // 更新共享指标面板
   const m = MetricsViewComponent.metrics;
   m.tPick = tPick.toFixed(1);
-  const displayReq = cacheHit ? tReq : tReq + 100;
-  m.tReq = displayReq.toFixed(1);
+  m.tReq = tReq.toFixed(1);
   m.tDecode = tDecode.toFixed(1);
   m.tBind = tBind.toFixed(1);
-  m.tAttr = (tPick + displayReq + tDecode + tBind).toFixed(1);
-  m.deltaT = (displayReq + tDecode + tBind).toFixed(1);
+  m.tAttr = tAttr.toFixed(1);
+  m.deltaT = deltaT.toFixed(1);
   m.cacheHit = cacheHit;
   MetricsViewComponent.visible.value = true;
 };

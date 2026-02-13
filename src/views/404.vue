@@ -2,7 +2,7 @@
   <div>
     <div style="height: 100vh; overflow: hidden; display: flex; align-items: center; justify-content: center">
       <div style="font-size: 40px">
-        404 找不到页面  <router-link to="/">返回首页</router-link>
+        404 Page Not Found  <router-link to="/">Back to Home</router-link>
       </div>
     </div>
   </div>

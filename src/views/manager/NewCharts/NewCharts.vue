@@ -6,21 +6,21 @@
           :type="activeButton === 'charts' ? 'primary' : 'default'"
           class="switch-btn"
       >
-        Real Time Data<br />实时数据
+        Real Time Data
       </el-button>
       <el-button
           @click="go('charts1')"
           :type="activeButton === 'charts1' ? 'primary' : 'default'"
           class="switch-btn"
       >
-        Historical Data (Month)<br />历史数据(月)
+        Historical Data (Month)
       </el-button>
       <el-button
           @click="go('charts2')"
           :type="activeButton === 'charts2' ? 'primary' : 'default'"
           class="switch-btn"
       >
-        Historical Data (Year)<br />历史数据(年)
+        Historical Data (Year)
       </el-button>
     </div>
     <router-view />

@@ -24,7 +24,7 @@ const Chart1 = ref(null);
 const option1 = {
   backgroundColor: 'transparent',
   title: {
-    text: 'Stress 应力',
+    text: 'Stress',
     left: 'center',
     top: 25,
     textStyle: {
@@ -69,7 +69,7 @@ const option1 = {
   },
   xAxis: {
     type: 'category',
-    name: 'Time 时间',
+    name: 'Time',
     nameLocation: 'middle',
     nameGap: 30,
     data: [], // 请填入时间数据
@@ -93,7 +93,7 @@ const option1 = {
   },
   yAxis: {
     type: 'value',
-    name: 'Stress 应力 (MPa)',
+    name: 'Stress (MPa)',
     nameLocation: 'middle',
     nameGap: 30,
     nameTextStyle: {
@@ -333,7 +333,7 @@ const handleSensorClick =(sensorIndex) => {
     getDataByDate1(selectedDate.value, sensorIndex);
     // 更新选中的传感器
     selectedSensor1.value = sensorIndex;
-    option1.title.text = `Stress应力`;
+    option1.title.text = `Stress`;
 
 };
 const getDataByDate1 = (date, sensorIndex) =>  {

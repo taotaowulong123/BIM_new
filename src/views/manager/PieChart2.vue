@@ -13,7 +13,7 @@ onMounted(() => {
   chart.setOption({
     backgroundColor: 'transparent',
     title: {
-      text: '缺陷类型分析',
+      text: 'Defect Type Analysis',
       left: 'center',
       top: '0%',
       textStyle: {
@@ -44,7 +44,7 @@ onMounted(() => {
     },
     series: [
       {
-        name: '缺陷类型',
+        name: 'Defect Type',
         type: 'pie',
         radius: ['40%', '68%'],
         center: ['50%', '55%'],
@@ -101,10 +101,10 @@ onMounted(() => {
           }
         ],
         data: [
-          { value: 35, name: '裂缝' },
-          { value: 30, name: '空鼓' },
-          { value: 20, name: '渗水' },
-          { value: 15, name: '锈蚀' }
+          { value: 35, name: 'Crack' },
+          { value: 30, name: 'Hollow' },
+          { value: 20, name: 'Seepage' },
+          { value: 15, name: 'Corrosion' }
         ],
         animationType: 'scale',
         animationEasing: 'elasticOut',

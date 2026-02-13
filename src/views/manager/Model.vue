@@ -5,7 +5,7 @@
     <!-- 加载 GLB 模型按钮 -->
     <div class="glb-button-wrapper">
       <label for="fileGLTF" class="glb-button">
-        加载GLB模型
+        Load GLB Model
         <input id="fileGLTF" name="fileGLTF" type="file" accept=".glb" multiple style="display: none" @change="openGLTFClick" />
       </label>
     </div>
@@ -233,8 +233,8 @@ body {
 }
 .glb-button-wrapper {
   position: absolute;
-  top: -0.3em;
-  left: 7rem;
+  top: 0em;
+  left: 10.5rem;
   z-index: 9999;
 }
 

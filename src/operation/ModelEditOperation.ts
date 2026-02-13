@@ -263,7 +263,7 @@ export class ModelEditOperation extends OperationBase {
     }
     else {
       ElMessage({
-        message: '不允许删除原有模型',
+        message: 'Cannot delete original model',
         type: 'error',
       })
     }

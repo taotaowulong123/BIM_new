@@ -26,7 +26,7 @@ const option1 = {
   title: {
     left: 'center',
     top: 10,
-    text: 'Real Time Temperature 实时温度',
+    text: 'Real Time Temperature',
     textStyle: {
       color: '#ffffff',
       fontSize: 18,
@@ -64,7 +64,7 @@ const option1 = {
   },
   xAxis: {
     type: 'category',
-    name: 'Time 时间',
+    name: 'Time',
     nameLocation: 'middle',
     nameGap: 30,
     nameTextStyle: {
@@ -82,7 +82,7 @@ const option1 = {
   },
   yAxis: {
     type: 'value',
-    name: 'Temperature 温度 (°C)',
+    name: 'Temperature (°C)',
     nameLocation: 'center',
     nameRotate: 90,
     nameGap: 50,

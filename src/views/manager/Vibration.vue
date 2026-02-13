@@ -28,7 +28,7 @@ const Chart2 = ref(null);
 const option1 = {
   backgroundColor: 'transparent',
   title: {
-    text: 'Time History 時程',
+    text: 'Time History',
     left: 'center',
     top: 20,
     textStyle: {
@@ -62,7 +62,7 @@ const option1 = {
       color: '#00eaff',
       fontSize: 14
     },
-    data: ['Vertical 垂直']
+    data: ['Vertical']
   },
   grid: {
     top: 100,
@@ -72,7 +72,7 @@ const option1 = {
   },
   xAxis: {
     type: 'category',
-    name: 'Time 时间',
+    name: 'Time',
     nameLocation: 'middle',
     nameGap: 30,
     data: [],
@@ -96,7 +96,7 @@ const option1 = {
   },
   yAxis: {
     type: 'value',
-    name: 'Acceleration 加速度 (m/s²)',
+    name: 'Acceleration (m/s²)',
     nameLocation: 'middle',
     nameGap: 30,
     nameTextStyle: {
@@ -122,7 +122,7 @@ const option1 = {
   },
   series: [
     {
-      name: 'Vertical 垂直',
+      name: 'Vertical',
       data: [], // 请动态填充数据
       type: 'line',
       smooth: true,
@@ -172,7 +172,7 @@ const option2 = {
   title: {
     left: 'center',
     top: 10,
-    text: 'Frequency Domain 频域',
+    text: 'Frequency Domain',
     textStyle: {
       fontSize: 22,
       fontWeight: 'bold',
@@ -217,7 +217,7 @@ const option2 = {
   },
   xAxis: {
     type: 'category',
-    name: 'Frequency 频率（HZ）',
+    name: 'Frequency (Hz)',
     nameLocation: 'middle',
     nameGap: 40,
     nameTextStyle: {
@@ -239,7 +239,7 @@ const option2 = {
   },
   yAxis: {
     type: 'value',
-    name: 'Amplitude 幅值',
+    name: 'Amplitude',
     nameLocation: 'middle',
     nameGap: 55,
     nameTextStyle: {

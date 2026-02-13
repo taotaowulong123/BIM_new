@@ -1,8 +1,8 @@
 
 <template>
-    <el-dialog v-model="dialogVisible" title="打开3Dtiles" width="500px">
+    <el-dialog v-model="dialogVisible" title="Open 3D Tiles" width="500px">
         <el-form label-width="70px">
-            <el-form-item label="url地址：">
+            <el-form-item label="URL:">
                 <el-input v-model="url"></el-input>
             </el-form-item>
         </el-form>
