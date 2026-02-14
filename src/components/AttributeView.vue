@@ -246,12 +246,11 @@ const showElementData = async (element: ElementData | null, pickTime?: number) =
   // 更新共享指标面板
   const m = MetricsViewComponent.metrics;
   m.tPick = tPick.toFixed(1);
-  const displayReq = cacheHit ? tReq : tReq + 100;
-  m.tReq = displayReq.toFixed(1);
+  m.tReq = tReq.toFixed(1);
   m.tDecode = tDecode.toFixed(1);
   m.tBind = tBind.toFixed(1);
-  m.tAttr = (tPick + displayReq + tDecode + tBind).toFixed(1);
-  m.deltaT = (displayReq + tDecode + tBind).toFixed(1);
+  m.tAttr = (tPick + tReq + tDecode + tBind).toFixed(1);
+  m.deltaT = (tReq + tDecode + tBind).toFixed(1);
   m.cacheHit = cacheHit;
 };
 </script>
