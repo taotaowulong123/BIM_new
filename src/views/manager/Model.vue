@@ -85,11 +85,11 @@ const exampleModels = ref([
 ]);
 
 const downloadModel = (model: { name: string; url: string }) => {
-  GlbLoaders.gltfLoader(App.scene, model.url);
+  GlbLoaders.gltfLoader(App.scene, encodeURI(model.url));
 };
 
 const loadExampleIFC = async () => {
-  const ifcUrl = '/models/examples/IFC/新光大桥缩尺模型1.ifc';
+  const ifcUrl = encodeURI('/models/examples/IFC/新光大桥缩尺模型1.ifc');
   const ifcLoader = new IFCLoader();
   await ifcLoader.ifcManager.setWasmPath('/');
   ifcLoader.load(ifcUrl, (ifcModel) => {
