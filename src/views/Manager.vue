@@ -13,7 +13,8 @@
           </router-link>
           <router-link to="/wind" class="nav-item" active-class="active">风</router-link>
           <router-link to="/home" class="nav-item" active-class="active">系统</router-link>
-          <router-link to="/point-cloud" class="nav-item" active-class="active">点云</router-link>
+          <!-- <router-link to="/point-cloud" class="nav-item" active-class="active">点云</router-link> -->
+          <span class="nav-item" style="cursor: not-allowed; opacity: 0.5;">点云</span>
         </div>
 
         <!-- 中间标题 -->

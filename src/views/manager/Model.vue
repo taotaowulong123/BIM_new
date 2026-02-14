@@ -1,14 +1,14 @@
 <template>
   <div id="viewPanel" class="full-height">
-    <glayout ref="GLayoutRoot" glc-path="./" style="width:100%;height: 100.3%; top:0rem; bottom:0px; position: absolute; ">
-      ></glayout>
-    <!-- 加载 GLB 模型按钮 -->
-    <div class="glb-button-wrapper">
+    <!-- 加载 GLB 模型 - 独立行 -->
+    <div class="glb-bar">
       <label for="fileGLTF" class="glb-button">
         加载GLB模型
         <input id="fileGLTF" name="fileGLTF" type="file" accept=".glb" multiple style="display: none" @change="openGLTFClick" />
       </label>
     </div>
+    <glayout ref="GLayoutRoot" glc-path="./" style="width:100%; top:24px; bottom:0px; position: absolute;">
+      ></glayout>
 
   </div>
 </template>
@@ -47,7 +47,6 @@ onMounted(async () => {
 });
 const openTiles = ref<OpenTilesData>();
 OpenTilesComponent.OpenTiles=openTiles;
-
 
 const openGLTFClick = (event) => {
   const srcElement: any = event.srcElement;
@@ -127,10 +126,11 @@ body {
 
 .full-height,
 #App {
-  height: 100.2%;
+  height: 100%;
   width: 100%;
   position: relative;
   margin-top: 0.2em;
+  overflow: hidden;
 }
 
 #App {
@@ -231,26 +231,35 @@ body {
   font-size: 14px;
   color: #ccc;
 }
-.glb-button-wrapper {
+
+.glb-bar {
   position: absolute;
-  top: -0.3em;
-  left: 7rem;
-  z-index: 9999;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  background: linear-gradient(145deg, #0b1a2b, #112f4d);
+  border-bottom: 1px solid #00eaff;
 }
 
 .glb-button {
   display: inline-block;
-  padding: 5px 10px;
-  font-size: 10px;
+  padding: 2px 10px;
+  font-size: 11px;
   font-weight: bold;
   color: #00eaff;
   background-color: rgba(0, 0, 50, 0.6);
   border: 1px solid #00eaff;
-  border-radius: 6px;
+  border-radius: 4px;
   text-align: center;
   cursor: pointer;
   box-shadow: 0 0 6px rgba(0, 234, 255, 0.6);
   transition: all 0.3s ease;
+  white-space: nowrap;
 }
 
 .glb-button:hover {
