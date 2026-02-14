@@ -99,7 +99,7 @@ export class App {
           App.allOperation.set(OperationType.Roam, new RoamOperation(route))
           break;
         case OperationType.Measure:
-          App.allOperation.set(OperationType.Measure, new MeasureOperation())
+          App.allOperation.set(OperationType.Measure, new MeasureOperation(route))
           break;
         case OperationType.BoxSelectHide:
           App.allOperation.set(OperationType.BoxSelectHide, new BoxSelectHideOperation(route))

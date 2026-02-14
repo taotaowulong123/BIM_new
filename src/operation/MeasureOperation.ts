@@ -11,8 +11,8 @@ export class MeasureOperation extends OperationBase {
   private _tempRulers: ThreeRuler[];
 
   private _startPoint: Vector3;
-  constructor() {
-    super()
+  constructor(route) {
+    super(route)
     this.operationType = OperationType.Measure;
     this._tempRulers=[]
     this._startPoint=null
