@@ -60,13 +60,20 @@
       <el-tooltip effect="dark" content="隐藏框选构件" placement="top">
         <el-checkbox-button @click.prevent="boxSelectHide" key="boxSelectHide" value="boxSelectHide"
             :class="{ 'is-active-mode': isBoxSelectMode }">
-          <el-icon><Crop /></el-icon>
+          <el-icon><Select /></el-icon>
         </el-checkbox-button>
       </el-tooltip>
 
       <el-tooltip effect="dark" content="显示全部构件" placement="top">
         <el-checkbox-button @click.prevent="showAll" key="showAll" value="showAll">
           <el-icon><View /></el-icon>
+        </el-checkbox-button>
+      </el-tooltip>
+
+      <el-tooltip effect="dark" content="拾取模式选择" placement="top">
+        <el-checkbox-button @click.prevent="toggleRenderStats" key="renderStats" value="renderStats"
+            :class="{ 'is-active-mode': renderStatsVisible }">
+          <el-icon><Pointer /></el-icon>
         </el-checkbox-button>
       </el-tooltip>
 
@@ -106,8 +113,10 @@
         </el-radio>
       </el-radio-group>
 
-      <!-- ✅ 自定义关闭按钮 -->
-      <div style="text-align: center; margin-top: 30px;">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 30px;">
+        <el-button type="warning" size="small" @click="clearAllSensors">
+          清除所有传感器
+        </el-button>
         <el-button type="danger" size="small" @click="closeSensorFilter">
           关闭传感器筛选
         </el-button>
@@ -120,13 +129,14 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, watch } from 'vue'
 import {
-  UserFilled, FullScreen, House, Crop, EditPen, MapLocation, Cpu, Connection, Refresh, Hide, View
+  UserFilled, FullScreen, House, Crop, EditPen, MapLocation, Cpu, Connection, Refresh, Hide, View, Pointer, Select
 } from '@element-plus/icons-vue'
 import { useRoute } from 'vue-router'
 import { App } from '../App'
 import { OperationType } from "@/operation/OperationType"
 import { Controller, GUI } from 'three/examples/jsm/libs/lil-gui.module.min.js'
 import { GisData } from '@/data/ModelData'
+import { renderStatsVisible } from '../services/RenderStatsMetrics'
 // 核心变量
 const show = ref(true)
 const checkboxGroup = ref([''])
@@ -159,17 +169,31 @@ onMounted(() => {
   showToolbar("显示地图", App.scene.showMap)
 })
 
-// 关闭抽屉，不影响高亮状态
+// 关闭抽屉，取消按钮选中状态
 const closeSensorFilter = () => {
   selectedSensorType.value = ''
   sensorDialogVisible.value = false
 }
 
-// 切换时关闭抽屉，不影响高亮
+// 清除所有传感器
+const clearAllSensors = () => {
+  selectedSensorType.value = ''
+  App.scene.handleSensorType('')
+  App.Base.handleSensorType('')
+}
+
+// 切换时关闭抽屉
 watch(selectedSensorType, (newVal) => {
   App.scene.handleSensorType(newVal)
   App.Base.handleSensorType(newVal)
   sensorDialogVisible.value = false
+})
+
+// 抽屉关闭时，无论以何种方式关闭，都取消按钮选中状态
+watch(sensorDialogVisible, (val) => {
+  if (!val) {
+    checkboxGroup.value = checkboxGroup.value.filter(item => item !== '传感器筛选')
+  }
 })
 
 // 爆炸功能实现
@@ -208,6 +232,11 @@ let isBoxSelectMode = ref(false)
 const boxSelectHide = () => {
   isBoxSelectMode.value = !isBoxSelectMode.value
   App.runCommand(isBoxSelectMode.value ? OperationType.BoxSelectHide : OperationType.Base, route)
+}
+
+// 拾取模式选择面板
+const toggleRenderStats = () => {
+  renderStatsVisible.value = !renderStatsVisible.value
 }
 
 const resetExplosion = () => {
@@ -511,7 +540,7 @@ defineExpose({ showToolbar })
 .el-radio {
   display: flex !important;
   align-items: center !important;
-  justify-content: center !important;
+  justify-content: flex-start !important;
   padding: 12px 20px !important;
   border: 1px solid #00eaff !important;
   border-radius: 12px !important;
@@ -586,7 +615,7 @@ defineExpose({ showToolbar })
 .el-radio {
   display: flex;
   align-items: center;
-  justify-content: center; /* ✅ 水平居中所有内容 */
+  justify-content: flex-start;
   padding: 12px 20px;
   border: 1px solid #00eaff;
   border-radius: 12px;
@@ -594,7 +623,7 @@ defineExpose({ showToolbar })
   transition: all 0.2s ease;
   color: #00eaff;
   font-size: 14px;
-  width: 100%; /* ✅ 统一宽度 */
+  width: 100%;
   box-sizing: border-box;
   cursor: pointer;
 }
@@ -623,9 +652,12 @@ defineExpose({ showToolbar })
   width: 100%;
 }
 
-.is-active-mode {
-  background-color: rgba(0, 234, 255, 0.3) !important;
-  box-shadow: 0 0 8px rgba(0, 234, 255, 0.5) inset;
+.is-active-mode .el-checkbox-button__inner {
+  background: #87CEEB !important;
+  background-image: none !important;
+  color: #000 !important;
+  border-color: #87CEEB !important;
+  box-shadow: 0 0 12px #87CEEB, 0 0 20px rgba(135, 206, 235, 0.5) !important;
 }
 
 </style>

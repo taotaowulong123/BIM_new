@@ -1,4 +1,4 @@
-import { reactive } from 'vue';
+import { reactive, ref } from 'vue';
 
 /**
  * 渲染性能指标的共享响应式状态
@@ -11,3 +11,5 @@ export const renderStatsMetrics = reactive({
   gpuAvailable: false, // GPU 计时是否可用
   pickingMode: 'GPU' as 'CPU' | 'GPU', // 拾取模式
 });
+
+export const renderStatsVisible = ref(false);

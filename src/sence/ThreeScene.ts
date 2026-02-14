@@ -123,6 +123,8 @@ export class ThreeScene {
             case 'stress':
                 this.initStress()
                 break
+            case '':
+                break
             default:
                 console.warn(`未知的传感器类型: ${type}`)
         }

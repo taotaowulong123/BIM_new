@@ -74,6 +74,8 @@ export class BaseBoxSection {
    */
   close() {
     this.isOpen = false;
+    // 恢复控制器状态（防止 drag 过程中关闭导致控制器被禁用）
+    this.controls.enabled = true;
     this.removeMouseListener();
     this.clearSectionBox();
     this.gui.destroy();
@@ -236,7 +238,8 @@ export class BaseBoxSection {
    */
   protected clearSectionBox() {
     this.scene.remove(this.group);
-    this.renderer.domElement.style.cursor = "";
+    this.activeFace = null;
+    this.renderer.domElement.style.cursor = "auto";
   }
 
   // ------------------- Mouse events -----------------------
@@ -258,8 +261,14 @@ export class BaseBoxSection {
    * Removes mouse event listener
    */
   private removeMouseListener() {
+    // 从 goldenContainer 移除（初始添加位置）
     this.goldenContainer.removeEventListener("pointermove", this.onMouseMove);
     this.goldenContainer.removeEventListener("pointerdown", this.onMouseDown);
+    // drag.end() 会把 onMouseMove 挂到 window 上，也需要移除
+    window.removeEventListener("pointermove", this.onMouseMove);
+    // 清理可能残留的 drag 事件监听
+    window.removeEventListener("pointermove", this.drag.mousemove);
+    window.removeEventListener("pointerup", this.drag.mouseup);
   }
 
   private gui:GUI;
@@ -400,7 +409,7 @@ export class BaseBoxSection {
       // this.controls.enableRotate = false;
       this.renderer.domElement.style.cursor = "move";
       // mouseup/mousedown/mousemove event is prevented by OrbitControls, let's use pointerup/pointerdown/pointermove
-      window.removeEventListener("pointermove", this.onMouseMove);
+      this.goldenContainer.removeEventListener("pointermove", this.onMouseMove);
       window.addEventListener("pointermove", this.drag.mousemove);
       window.addEventListener("pointerup", this.drag.mouseup);
     },
@@ -412,7 +421,7 @@ export class BaseBoxSection {
       // this.controls.enableRotate = true;
       window.removeEventListener("pointermove", this.drag.mousemove);
       window.removeEventListener("pointerup", this.drag.mouseup);
-      window.addEventListener("pointermove", this.onMouseMove);
+      this.goldenContainer.addEventListener("pointermove", this.onMouseMove);
     },
     mousemove: (event: MouseEvent) => {
       this.updateMouseAndRay(event);

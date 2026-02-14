@@ -64,6 +64,11 @@ export class ThreeRaycaster {
         let y = event.offsetY;
         this._mouse.x = (x / this.goldenContainer.clientWidth) * 2 - 1;
         this._mouse.y = -(y / this.goldenContainer.clientHeight) * 2 + 1;
+
+        // 确保相机矩阵是最新的，避免射线方向偏移
+        App.scene.camera.updateMatrixWorld();
+        App.scene.camera.updateProjectionMatrix();
+
         this.raycaster.setFromCamera(this._mouse, App.scene.camera);
 
         const intersects = this.raycaster.intersectObjects(App.scene.obj.children, true);
@@ -74,7 +79,11 @@ export class ThreeRaycaster {
             if (!attr) continue;
             const face = hit.face;
             if (!face) continue;
-            const id = attr.getX(face.a);
+            // 取三个顶点的 elementID，用多数投票确定正确的构件
+            const idA = attr.getX(face.a);
+            const idB = attr.getX(face.b);
+            const idC = attr.getX(face.c);
+            const id = (idA === idB || idA === idC) ? idA : idB;
             if (id > 0) return id;
         }
         return 0;

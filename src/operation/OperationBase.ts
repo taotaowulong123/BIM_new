@@ -117,6 +117,9 @@ export class OperationBase {
       case 'stress':
         this.sensor = 'stress'
         break
+      case '':
+        this.sensor = null
+        break
       default:
         console.warn(`未知的传感器类型: ${type}`)
     }
@@ -161,12 +164,10 @@ export class OperationBase {
 
     if (isSensorClick && isValidSensorType) {
       for (const sensor of sensorMap.values()) {
-        if (sensor.elementID === id) {
+        if (sensor['elementID'] === id) {
           // 选中当前传感器，高亮
           this.setID(id, this.sensor);
-          sensor.material = new MeshBasicMaterial();
-          // 推荐用 setRGB
-          sensor.material.color.setRGB(1, 0, 0);
+          sensor.material = new MeshBasicMaterial({ color: 0xff0000 });
         } else {
           // 取消其他传感器的高亮
           sensor.material = MaterialData.pickMaterial;

@@ -11,7 +11,7 @@ const miniRowConfig: LayoutConfig = {
         content: [
             {
                 type: ItemType.column,
-                width: 10,
+                width: 7,
                 minWidth: 1,
                 content: [
                     {

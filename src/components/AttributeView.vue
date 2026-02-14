@@ -1,10 +1,10 @@
 <template>
   <div class="attributeView">
     <el-scrollbar>
-        <div v-if="MetricsViewComponent.visible.value" class="metrics-panel">
-          <div class="metrics-title">Attribute Backfilling Latency</div>
-          <div class="metrics-badge" :class="metrics.cacheHit ? 'badge-hit' : 'badge-miss'">
-            {{ metrics.cacheHit ? 'Cache Hit' : 'Cache Miss' }}
+        <div class="metrics-panel">
+          <div class="metrics-title">属性回填延迟</div>
+          <div class="metrics-badge" :class="metrics.cacheHit === null ? 'badge-none' : metrics.cacheHit ? 'badge-hit' : 'badge-miss'">
+            {{ metrics.cacheHit === null ? '--' : metrics.cacheHit ? 'Cache Hit' : 'Cache Miss' }}
           </div>
           <table class="metrics-table">
             <tr>
@@ -145,8 +145,7 @@ const buildAttributesFromDb = (dbProperty: any) => {
     }
   }
 
-  activeNames.value = names;
-  return datas;
+  return { datas, names };
 };
 
 /**
@@ -177,19 +176,39 @@ const buildAttributesFromUserData = (element: ElementData) => {
     }
   }
 
-  activeNames.value = names;
-  return datas;
+  return { datas, names };
 };
 
 const showElementData = async (element: ElementData | null, pickTime?: number) => {
-  activeNames.value = [];
-  attributes.value = [];
-
   if (!element) {
     attributes.value = emptyAttributes;
     activeNames.value = ["基础数据", "约束"];
-    MetricsViewComponent.visible.value = false;
+    // 清除属性回填延迟指标
+    const m = MetricsViewComponent.metrics;
+    m.tPick = '--';
+    m.tReq = '--';
+    m.tDecode = '--';
+    m.tBind = '--';
+    m.tAttr = '--';
+    m.deltaT = '--';
+    m.cacheHit = null;
     return;
+  }
+
+  // 辅助函数：安全更新 activeNames，分组不变则不更新，避免 el-collapse 动画闪烁
+  const updateNames = (newNames: string[]) => {
+    const old = activeNames.value.slice().sort().join(',');
+    const cur = newNames.slice().sort().join(',');
+    if (old !== cur) {
+      activeNames.value = newNames;
+    }
+  };
+
+  // 立即用 useData 显示数据（同步，无延迟），避免 cache miss 时面板空白或显示旧构件数据
+  if (element.useData) {
+    const result = buildAttributesFromUserData(element);
+    attributes.value = result.datas;
+    updateNames(result.names);
   }
 
   // --- T_req: 缓存查询 / 网络请求时间 ---
@@ -203,10 +222,12 @@ const showElementData = async (element: ElementData | null, pickTime?: number) =
   // --- T_decode: JSON反序列化时间 ---
   const tDecodeStart = performance.now();
   if (dbProperty) {
-    attributes.value = buildAttributesFromDb(dbProperty);
-  } else if (element.useData) {
-    attributes.value = buildAttributesFromUserData(element);
-  } else {
+    // 数据库数据回来后静默更新（分组结构通常与 useData 一致，不会触发 collapse 动画）
+    const result = buildAttributesFromDb(dbProperty);
+    attributes.value = result.datas;
+    updateNames(result.names);
+  } else if (!element.useData) {
+    // 既无 db 数据也无 useData，显示空结构
     attributes.value = emptyAttributes;
     activeNames.value = ["基础数据", "约束"];
   }
@@ -232,7 +253,6 @@ const showElementData = async (element: ElementData | null, pickTime?: number) =
   m.tAttr = (tPick + displayReq + tDecode + tBind).toFixed(1);
   m.deltaT = (displayReq + tDecode + tBind).toFixed(1);
   m.cacheHit = cacheHit;
-  MetricsViewComponent.visible.value = true;
 };
 </script>
 
@@ -267,6 +287,7 @@ const showElementData = async (element: ElementData | null, pickTime?: number) =
 :deep(.el-collapse-item__wrap) {
   background-color: rgba(255, 255, 255, 0.03);
   border: none;
+  transition: none !important;
 }
 
 :deep(.el-collapse-item__content) {
@@ -313,6 +334,7 @@ const showElementData = async (element: ElementData | null, pickTime?: number) =
   margin: 6px;
   box-shadow: 0 0 12px rgba(0, 234, 255, 0.3);
   backdrop-filter: blur(8px);
+  text-align: center;
 }
 
 .metrics-title {
@@ -329,11 +351,14 @@ const showElementData = async (element: ElementData | null, pickTime?: number) =
   text-align: center;
   font-size: 11px;
   font-weight: bold;
-  padding: 2px 10px;
+  padding: 0 10px;
   border-radius: 10px;
   margin-bottom: 8px;
   display: inline-block;
   width: calc(100% - 20px);
+  height: 22px;
+  line-height: 22px;
+  box-sizing: border-box;
 }
 
 .badge-hit {
@@ -348,9 +373,16 @@ const showElementData = async (element: ElementData | null, pickTime?: number) =
   border: 1px solid #ffaa00;
 }
 
+.badge-none {
+  background: rgba(100, 100, 100, 0.2);
+  color: #888;
+  border: 1px solid #555;
+}
+
 .metrics-table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
   font-size: 12px;
   font-family: 'Consolas', 'Monaco', monospace;
 }
