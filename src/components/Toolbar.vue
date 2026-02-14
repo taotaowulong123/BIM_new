@@ -398,11 +398,13 @@ defineExpose({ showToolbar })
   padding: 6px 10px;
 }
 
-/* 选中状态高亮 */
+/* 选中状态高亮 - 天蓝色 */
 .el-checkbox-button.is-checked .el-checkbox-button__inner {
-  background-color: #00eaff;
+  background: #87CEEB !important;
+  background-image: none !important;
   color: #000;
-  box-shadow: 0 0 10px #00eaff;
+  border-color: #87CEEB !important;
+  box-shadow: 0 0 12px #87CEEB, 0 0 20px rgba(135, 206, 235, 0.5);
 }
 
 /* 悬停时发光 */
