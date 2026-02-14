@@ -4,7 +4,7 @@
     <div class="map-container">
       <div class="neon-title">结构物分布</div>
       <!-- 图表容器，未初始化前隐藏 -->
-      <div ref="charts" class="chart-container" v-show="chartReady"></div>
+      <div ref="charts" class="chart-container" :style="{ visibility: chartReady ? 'visible' : 'hidden' }"></div>
       <button @click="returnToNationalMap" class="neon-button">
         返回全国地图
       </button>
@@ -64,7 +64,7 @@ export default {
     return {
       chartReady: false,      // 图表初始化完成标志
       yesterdayTotalData: 0,
-      totalData: '',
+      totalData: 0,
       difference: 0,
       timer: null,
       currentMap: 'china',
@@ -297,6 +297,8 @@ export default {
   color: #00f6ff;
   font-size: 28px;
   font-weight: bold;
+  min-height: 34px;
+  line-height: 34px;
   text-shadow:
       0 0 6px #00f6ff,
       0 0 12px #00eaff;

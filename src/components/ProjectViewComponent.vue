@@ -154,4 +154,17 @@ const handleNodeClick = (data: Tree) => {
   border-color: #00eaff;
 }
 
+/* 暂无数据提示文字 */
+.el-tree__empty-block {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100% !important;
+}
+.el-tree__empty-text {
+  color: rgba(0, 234, 255, 0.5) !important;
+  font-size: 13px;
+  text-shadow: 0 0 4px rgba(0, 234, 255, 0.3);
+}
+
 </style>

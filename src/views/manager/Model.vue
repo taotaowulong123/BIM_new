@@ -2,12 +2,30 @@
   <div id="viewPanel" class="full-height">
     <!-- 加载 GLB 模型 - 独立行 -->
     <div class="glb-bar">
+      <el-dropdown trigger="click" @command="downloadModel">
+        <span class="glb-button">示例模型 ▼</span>
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item v-for="m in exampleModels" :key="m.name" :command="m">
+              {{ m.name }}
+            </el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
+      <span class="glb-bar-divider"></span>
       <label for="fileGLTF" class="glb-button">
-        加载GLB模型
+        加载本地GLB模型
         <input id="fileGLTF" name="fileGLTF" type="file" accept=".glb" multiple style="display: none" @change="openGLTFClick" />
       </label>
+      <span class="glb-bar-divider"></span>
+      <span class="glb-button" @click="loadExampleIFC">加载示例IFC</span>
+      <span class="glb-bar-divider"></span>
+      <label for="fileIFC" class="glb-button">
+        加载IFC
+        <input id="fileIFC" name="fileIFC" type="file" accept=".ifc" style="display: none" @change="openIFCClick" />
+      </label>
     </div>
-    <glayout ref="GLayoutRoot" glc-path="./" style="width:100%; top:24px; bottom:0px; position: absolute;">
+    <glayout ref="GLayoutRoot" glc-path="./" style="width:100%; top:25px; bottom:0px; position: absolute;">
       ></glayout>
 
   </div>
@@ -23,10 +41,9 @@ import { OpenTilesComponent, OpenTilesData } from "../../components/OpenTilesCom
 import { prefinedLayouts } from "../../components/predefined-layouts";
 import { EnvironmentLoaders } from "../../loaders/EnvironmentLoaders";
 import { GlbLoaders } from "../../loaders/GlbLoaders";
+import { IFCLoader } from "web-ifc-three/IFCLoader";
 import { SaveFileLoaders } from "../../loaders/SaveFileLoaders";
 import { TilesLoaders } from "../../loaders/TilesLoaders";
-import {BufferGeometry} from "three";
-import * as THREE from "three";
 
 const GLayoutRoot = ref<null | HTMLElement>(null);
 const instance = getCurrentInstance();
@@ -54,6 +71,47 @@ const openGLTFClick = (event) => {
   if (file) {
     const glbfUrl = URL.createObjectURL(file);
     GlbLoaders.gltfLoader(App.scene, glbfUrl);
+  }
+  srcElement.value = '';
+};
+
+// 示例模型列表
+const exampleModels = ref([
+  { name: '办公室', url: '/models/examples/办公室.glb' },
+  { name: '别墅', url: '/models/examples/别墅.glb' },
+  { name: '建工培训楼', url: '/models/examples/建工培训楼.glb' },
+  { name: '十号楼', url: '/models/examples/十号楼.glb' },
+  { name: 'test', url: '/models/examples/test.glb' },
+]);
+
+const downloadModel = (model: { name: string; url: string }) => {
+  GlbLoaders.gltfLoader(App.scene, model.url);
+};
+
+const loadExampleIFC = async () => {
+  const ifcUrl = '/models/examples/IFC/新光大桥缩尺模型1.ifc';
+  const ifcLoader = new IFCLoader();
+  await ifcLoader.ifcManager.setWasmPath('/');
+  ifcLoader.load(ifcUrl, (ifcModel) => {
+    GlbLoaders.processScene(App.scene, ifcUrl, ifcModel);
+  }, undefined, (error) => {
+    console.error('IFC加载失败:', error);
+  });
+};
+
+const openIFCClick = async (event) => {
+  const srcElement: any = event.srcElement;
+  const file = srcElement.files[0];
+  if (file) {
+    const ifcUrl = URL.createObjectURL(file);
+    const ifcLoader = new IFCLoader();
+    await ifcLoader.ifcManager.setWasmPath('/');
+    ifcLoader.load(ifcUrl, (ifcModel) => {
+      GlbLoaders.processScene(App.scene, ifcUrl, ifcModel);
+      URL.revokeObjectURL(ifcUrl);
+    }, undefined, (error) => {
+      console.error('IFC加载失败:', error);
+    });
   }
   srcElement.value = '';
 };
@@ -240,32 +298,69 @@ body {
   height: 24px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
+  padding-left: 8px;
   z-index: 10;
-  background: linear-gradient(145deg, #0b1a2b, #112f4d);
-  border-bottom: 1px solid #00eaff;
+  background-color: rgba(0, 20, 50, 0.4);
+  border-bottom: 1px solid rgba(0, 234, 255, 0.2);
+  box-sizing: border-box;
 }
 
 .glb-button {
   display: inline-block;
-  padding: 2px 10px;
-  font-size: 11px;
+  padding: 1px 8px;
+  font-family: 'Orbitron', 'Microsoft YaHei', sans-serif;
+  font-size: 13px;
   font-weight: bold;
   color: #00eaff;
-  background-color: rgba(0, 0, 50, 0.6);
-  border: 1px solid #00eaff;
-  border-radius: 4px;
+  background: transparent;
+  border: none;
   text-align: center;
   cursor: pointer;
-  box-shadow: 0 0 6px rgba(0, 234, 255, 0.6);
+  text-shadow: 0 0 6px rgba(0, 234, 255, 0.8);
   transition: all 0.3s ease;
   white-space: nowrap;
 }
 
 .glb-button:hover {
-  background-color: rgba(0, 234, 255, 0.15);
   color: #ffd04b;
-  box-shadow: 0 0 14px #00eaff;
+  text-shadow: 0 0 8px #00eaff;
 }
 
+.glb-bar-divider {
+  display: inline-block;
+  width: 1px;
+  height: 14px;
+  background: rgba(0, 234, 255, 0.4);
+  margin: 0 10px;
+  box-shadow: 0 0 4px rgba(0, 234, 255, 0.3);
+}
+
+</style>
+
+<!-- 下拉菜单深色样式（非 scoped） -->
+<style>
+.el-dropdown__popper.el-popper {
+  background: rgba(5, 15, 40, 0.95) !important;
+  border: 1px solid rgba(0, 234, 255, 0.3) !important;
+  box-shadow: 0 0 12px rgba(0, 234, 255, 0.3) !important;
+  backdrop-filter: blur(8px);
+}
+.el-dropdown__popper .el-dropdown-menu {
+  background: transparent !important;
+  padding: 4px 0;
+}
+.el-dropdown__popper .el-dropdown-menu__item {
+  color: #00eaff !important;
+  font-size: 13px;
+  padding: 8px 20px;
+}
+.el-dropdown__popper .el-dropdown-menu__item:hover {
+  background: rgba(0, 234, 255, 0.15) !important;
+  color: #ffd04b !important;
+}
+.el-dropdown__popper .el-popper__arrow::before {
+  background: rgba(5, 15, 40, 0.95) !important;
+  border-color: rgba(0, 234, 255, 0.3) !important;
+}
 </style>
