@@ -51,16 +51,6 @@
         </el-checkbox-button>
       </el-tooltip>
 
-      <el-tooltip effect="dark" content="挂载巡检任务" placement="top">
-        <el-checkbox-button
-            @click.prevent="requestMountTask"
-            key="mountTask"
-            value="mountTask"
-        >
-          <el-icon><Document /></el-icon>
-        </el-checkbox-button>
-      </el-tooltip>
-
       <el-tooltip effect="dark" content="隐藏选中构件" placement="top">
         <el-checkbox-button @click.prevent="hideSelected" key="hideSelected" value="hideSelected">
           <el-icon><Hide /></el-icon>
@@ -79,14 +69,6 @@
           <el-icon><View /></el-icon>
         </el-checkbox-button>
       </el-tooltip>
-
-      <Teleport to="body">
-        <InspectionWorkOrder
-            v-if="isWorkOrderVisible"
-            @close="isWorkOrderVisible = false"
-            @submit="handleWorkOrderSubmit"
-        />
-      </Teleport>
 
     </el-checkbox-group>
 
@@ -138,21 +120,13 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, watch } from 'vue'
 import {
-  UserFilled, FullScreen, House, Crop, EditPen, MapLocation, Cpu, Connection, Refresh, Document, Hide, View
+  UserFilled, FullScreen, House, Crop, EditPen, MapLocation, Cpu, Connection, Refresh, Hide, View
 } from '@element-plus/icons-vue'
 import { useRoute } from 'vue-router'
 import { App } from '../App'
 import { OperationType } from "@/operation/OperationType"
 import { Controller, GUI } from 'three/examples/jsm/libs/lil-gui.module.min.js'
 import { GisData } from '@/data/ModelData'
-import InspectionWorkOrder from './InspectionWorkOrder.vue'; // 确保路径正确
-
-// 2. 不再需要 defineEmits 来通知父组件了
-// const emit = defineEmits(['open-task-dialog']);
-
-// 3. 定义一个本地状态来控制工单对话框的显示/隐藏
-const isWorkOrderVisible = ref(false);
-
 // 核心变量
 const show = ref(true)
 const checkboxGroup = ref([''])
@@ -401,25 +375,6 @@ const showToolbar = (name: string, add: boolean) => {
 }
 
 defineExpose({ showToolbar })
-
-function requestMountTask() {
-  // 之前是: emit('open-task-dialog');
-  // 现在改为: 直接修改本地状态，显示工单
-  console.log('Toolbar: 正在打开工单对话框...');
-  isWorkOrderVisible.value = true;
-}
-
-// 6. 添加处理工单提交的函数
-function handleWorkOrderSubmit(taskData) {
-  console.log('工单已提交，数据:', taskData);
-  // 在这里可以处理表单数据，例如发送到API
-
-  // 关闭工单
-  isWorkOrderVisible.value = false;
-
-  // 跳转到 /point-cloud 页面
-  router.push('/point-cloud');
-}
 </script>
 
 <style>
