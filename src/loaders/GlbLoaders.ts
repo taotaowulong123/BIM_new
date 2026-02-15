@@ -24,6 +24,8 @@ export class GlbLoaders {
         dracoLoader.setDecoderPath('./lib/draco/');
         loader.setDRACOLoader(dracoLoader);
         View3DComponent.showLoading.value=true;
+        View3DComponent.loadingProgress.value=0;
+        View3DComponent.loadingText.value='模型下载中';
 
         loader.load(gltfUrl,  (glTF)=> {
             if(gltfUrl == '/BridgeLOD8.glb') {
@@ -36,17 +38,27 @@ export class GlbLoaders {
             modelData.rootObject=new THREE.Object3D();
             world.obj.add(modelData.rootObject)
 
-            GlbLoaders.batchAndInstance(glTF.scene, modelData)
-            View3DComponent.showLoading.value=false;
-            dracoLoader.dispose();
-            modelData.showSpaceTree();
+            // 让UI刷新后再执行耗时的合批处理
+            View3DComponent.loadingText.value='模型解析中';
+            View3DComponent.loadingProgress.value=70;
+            setTimeout(() => {
+                GlbLoaders.batchAndInstance(glTF.scene, modelData)
 
-            box.applyMatrix4( modelData.rootObject.matrix)
-            world.setCameraByBox(box);
-            URL.revokeObjectURL(gltfUrl);
+                View3DComponent.loadingText.value='构建构件树';
+                View3DComponent.loadingProgress.value=90;
+                setTimeout(() => {
+                    modelData.showSpaceTree();
+                    box.applyMatrix4( modelData.rootObject.matrix)
+                    world.setCameraByBox(box);
+                    View3DComponent.showLoading.value=false;
+                    dracoLoader.dispose();
+                    URL.revokeObjectURL(gltfUrl);
+                }, 0);
+            }, 0);
         }, function (xhr) {
-            const percent = xhr.loaded / xhr.total;
-            // console.log('加载进度' + percent * 100 + '%');
+            if (xhr.total > 0) {
+                View3DComponent.loadingProgress.value = Math.round(xhr.loaded / xhr.total * 70);
+            }
         },undefined,  (e)=> {
             window.alert(e);
             dracoLoader.dispose();

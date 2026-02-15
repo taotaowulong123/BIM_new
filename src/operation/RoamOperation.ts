@@ -37,13 +37,15 @@ export class RoamOperation extends OperationBase {
 
     // public collision = false;
     public gui:GUI;
+    private _gravityCtrl: any;
+    private _collisionCtrl: any;
     private _gravity = false
     private _gravityIng = false
     private pathAnimation: gsap.core.Tween;
 
     // 碰撞深度缓存：按方向名缓存结果，48ms 内复用，避免同帧多次 GPU 渲染
     private _depthCache = new Map<string, { depth: number, time: number }>();
-    private _depthCacheTTL = 48; // ms（约 3 帧 @60fps）
+    private _depthCacheTTL = 16; // ms（约 1 帧 @60fps）
 
     // 碰撞检测性能指标
     private _lastFrameTime = 0;
@@ -79,6 +81,15 @@ export class RoamOperation extends OperationBase {
         App.scene.camera.far=10000;
         this.enter();
         this.selElemetByID(null);
+
+        // 重置重力和碰撞状态及GUI
+        this._gravity = false;
+        this._gravityIng = false;
+        this.isJumping = false;
+        this._collision = false;
+        if (this._gravityCtrl) this._gravityCtrl.setValue(false);
+        if (this._collisionCtrl) this._collisionCtrl.setValue(false);
+
         this.setFirstPerson(true)
 
         this._oldfov=App.scene.camera["fov"]
@@ -96,6 +107,7 @@ export class RoamOperation extends OperationBase {
         // 关闭重力并终止正在执行的下落/跳跃动画
         this._gravity = false;
         this._gravityIng = false;
+        this._collision = false;
         this.isJumping = false;
         if (this.pathAnimation) {
             this.pathAnimation.kill();
@@ -285,10 +297,10 @@ export class RoamOperation extends OperationBase {
                     App.scene.goldenContainer.focus();
                 }, 100);
             });
-            this.gui.add({ 重力: false }, "重力").onChange((value) => {
+            this._gravityCtrl = this.gui.add({ 重力: false }, "重力").onChange((value) => {
                 this.setGravity(value)
             });
-            this.gui.add({ 碰撞: false }, "碰撞").onChange((value) => {
+            this._collisionCtrl = this.gui.add({ 碰撞: false }, "碰撞").onChange((value) => {
                 this.collision = value
                 window.setTimeout(() => {
                     App.scene.goldenContainer.focus();
@@ -430,43 +442,76 @@ export class RoamOperation extends OperationBase {
         let deltaTime = event.deltaTime
         let code = event.originalEvent.code
         const speed = this.firstPersonSpeed
+        // 检测是否对角线移动（两个方向同时按），对角线需要更大安全间距
+        const isMovingFB = code === "KeyW" || code === "KeyS";
+        const isMovingLR = code === "KeyA" || code === "KeyD";
+        const isDiagonal = isMovingFB
+            ? (this.keyDownEvents.get("KeyA")?.holding || this.keyDownEvents.get("KeyD")?.holding)
+            : isMovingLR
+            ? (this.keyDownEvents.get("KeyW")?.holding || this.keyDownEvents.get("KeyS")?.holding)
+            : false;
+        const safeGap = isDiagonal ? 0.5 : 0.3;
         switch (code) {
-            case "KeyA":
+            case "KeyA": {
+                let move = speed * deltaTime;
                 if (this.collision) {
                     let depth = this.getCachedDepth('left', App.scene.controls.azimuthAngle + Math.PI / 2, Math.PI / 2)
-                    if (depth != -1 && depth <= 0.5) {
-                        return;
+                    if (depth != -1) {
+                        if (depth <= safeGap) return;
+                        move = Math.min(move, depth - safeGap);
                     }
                 }
-                App.scene.controls.truck(- speed * deltaTime, 0, false)
+                App.scene.controls.truck(-move, 0, false)
                 break;
-            case "KeyD":
+            }
+            case "KeyD": {
+                let move = speed * deltaTime;
                 if (this.collision) {
                     let depth = this.getCachedDepth('right', App.scene.controls.azimuthAngle - Math.PI / 2, Math.PI / 2)
-                    if (depth != -1 && depth <= 0.5) {
-                        return;
+                    if (depth != -1) {
+                        if (depth <= safeGap) return;
+                        move = Math.min(move, depth - safeGap);
                     }
                 }
-                App.scene.controls.truck(speed * deltaTime, 0, false)
+                App.scene.controls.truck(move, 0, false)
                 break;
-            case "KeyW":
+            }
+            case "KeyW": {
+                let move = speed * deltaTime;
                 if (this.collision) {
                     let depth = this.getCachedDepth('forward', null, Math.PI / 2)
-                    if (depth != -1 && depth <= 0.6) {
-                        return;
+                    if (depth != -1) {
+                        if (depth <= safeGap) {
+                            if (this._gravity) {
+                                // 检查45°以上是否有空间（台阶检测）
+                                const stepDepth = App.scene.raycaster.getDepthByGPU(null, Math.PI / 4);
+                                if (stepDepth == -1 || stepDepth > safeGap) {
+                                    // 一次抬升一个台阶高度，重力会自动贴合地面
+                                    App.scene.controls.elevate(0.25, false);
+                                    App.scene.controls.forward(move, false);
+                                    break;
+                                }
+                            }
+                            return;
+                        }
+                        move = Math.min(move, depth - safeGap);
                     }
                 }
-                App.scene.controls.forward(speed * deltaTime, false)
+                App.scene.controls.forward(move, false)
                 break;
-            case "KeyS":
+            }
+            case "KeyS": {
+                let move = speed * deltaTime;
                 if (this.collision) {
                     let depth = this.getCachedDepth('backward', App.scene.controls.azimuthAngle + Math.PI, Math.PI / 2)
-                    if (depth != -1 && depth <= 0.6) {
-                        return;
+                    if (depth != -1) {
+                        if (depth <= safeGap) return;
+                        move = Math.min(move, depth - safeGap);
                     }
                 }
-                App.scene.controls.forward(- speed * deltaTime, false)
+                App.scene.controls.forward(-move, false)
                 break;
+            }
             case "Space":
                 if (this._gravity) {
                     if (!this.isJumping) {
@@ -491,6 +536,8 @@ export class RoamOperation extends OperationBase {
         }
         App.scene.controls.update()
         App.scene.enableRender()
+        // 移动后清除深度缓存，防止同帧另一个按键用到过期值（如W+A同时按）
+        this._depthCache.clear();
 
     }
 
