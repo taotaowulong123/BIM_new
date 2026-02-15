@@ -3,7 +3,7 @@
     <!-- 加载 GLB 模型 - 独立行 -->
     <div class="glb-bar">
       <el-dropdown trigger="click" @command="downloadModel">
-        <span class="glb-button">示例模型 ▼</span>
+        <span class="glb-button">加载示例glb</span>
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item v-for="m in exampleModels" :key="m.name" :command="m">
@@ -81,6 +81,7 @@ const exampleModels = ref([
   { name: '别墅', url: '/models/examples/别墅.glb' },
   { name: '建工培训楼', url: '/models/examples/建工培训楼.glb' },
   { name: '十号楼', url: '/models/examples/十号楼.glb' },
+  { name: 'test', url: '/models/examples/test.glb' },
 ]);
 
 const downloadModel = (model: { name: string; url: string }) => {

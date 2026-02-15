@@ -12,7 +12,7 @@ import { BatchData } from "./BatchData";
 import { InstanceData } from "./InstanceData";
 import { MaterialData } from "./MaterialData";
 // import { MaterialOpenData, MaterialSaveData } from "./MaterialSaveData";
-import { CategoryData, LevelData } from "./SpaceTreeData";
+import { CategoryData } from "./SpaceTreeData";
 import { UnitsUtils } from "geo-three";
 
 export class GisData
@@ -68,7 +68,7 @@ export class ModelData {
     public url: string
 
 
-    public levelDataMap: Map<string, LevelData>;
+    public levelDataMap: Map<string, CategoryData>;
 
     // private _matrix: Matrix4;
     // private _invertMatrix: Matrix4;
