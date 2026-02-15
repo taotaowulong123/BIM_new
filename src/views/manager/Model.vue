@@ -77,11 +77,11 @@ const openGLTFClick = (event) => {
 
 // 示例模型列表
 const exampleModels = ref([
-  { name: '办公室', url: '/models/examples/办公室.glb' },
-  { name: '别墅', url: '/models/examples/别墅.glb' },
-  { name: '建工培训楼', url: '/models/examples/建工培训楼.glb' },
-  { name: '十号楼', url: '/models/examples/十号楼.glb' },
-  { name: 'test', url: '/models/examples/test.glb' },
+  { name: '办公室', url: './models/examples/办公室.glb' },
+  { name: '别墅', url: './models/examples/别墅.glb' },
+  { name: '建工培训楼', url: './models/examples/建工培训楼.glb' },
+  { name: '十号楼', url: './models/examples/十号楼.glb' },
+  { name: 'test', url: './models/examples/test.glb' },
 ]);
 
 const downloadModel = (model: { name: string; url: string }) => {
