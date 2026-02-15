@@ -169,4 +169,53 @@ export class ShaderUtils
                 );
         }
     }
+
+    public static explosionShader(material: Material) {
+        if (!material) return;
+        if (!material.userData) material.userData = {};
+        if (material.userData.explosionShaderApplied) return;
+        material.userData.explosionShaderApplied = true;
+        if (material.userData.explosionFactor == null) {
+            material.userData.explosionFactor = 0;
+        }
+
+        const prevOnBeforeCompile = material.onBeforeCompile;
+        material.onBeforeCompile = function (shader: WebGLProgramParametersWithUniforms, renderer) {
+            if (prevOnBeforeCompile) prevOnBeforeCompile.call(material, shader, renderer);
+
+            if (!shader.uniforms) shader.uniforms = {};
+            shader.uniforms.explosionFactor = { value: material.userData.explosionFactor || 0 };
+            material.userData.explosionUniforms = shader.uniforms;
+
+            let vertexShader = shader.vertexShader;
+            vertexShader =
+                `
+                attribute vec3 explosionDir;
+                attribute float explosionBase;
+                uniform float explosionFactor;
+                ` +
+                vertexShader;
+
+            vertexShader = vertexShader.replace(
+                /#include <project_vertex>/,
+                `
+                vec4 mvPosition = vec4( transformed, 1.0 );
+                #ifdef USE_BATCHING
+                    mvPosition = batchingMatrix * mvPosition;
+                #endif
+                #ifdef USE_INSTANCING
+                    mvPosition = instanceMatrix * mvPosition;
+                #endif
+                mvPosition = modelViewMatrix * mvPosition;
+                vec3 explosionViewOffset = (viewMatrix * vec4(explosionDir * explosionBase * explosionFactor, 0.0)).xyz;
+                mvPosition.xyz += explosionViewOffset;
+                gl_Position = projectionMatrix * mvPosition;
+                `
+            );
+
+            shader.vertexShader = vertexShader;
+        };
+
+        material.needsUpdate = true;
+    }
 }

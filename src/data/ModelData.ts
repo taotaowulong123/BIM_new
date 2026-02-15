@@ -1,12 +1,16 @@
-import { App } from "@/App";
+﻿import { App } from "@/App";
 import { ProjectViewComponent, Tree } from "@/components/ProjectViewComponent";
 import { TilesRenderer } from "@/loaders/3d-tiles-renderer/three/TilesRenderer";
 import { SaveFileLoaders } from "@/loaders/SaveFileLoaders";
 import { MateriaUtils, PBRData } from "@/utils/MateriaUtils";
 import { ModelUtils } from "@/utils/ModelUtils";
-import { Box3, Matrix4, MeshStandardMaterial, Object3D, Quaternion, Vector3, Group } from "three";
+import { ShaderUtils } from "@/utils/ShaderUtils";
+import { Box3, Matrix4, MeshStandardMaterial, Object3D, Quaternion, Vector3, Group, BufferAttribute, BufferGeometry, InstancedBufferAttribute, Material, Mesh } from "three";
 import { ElememtSaveData, ElementCachelData, MaterialSaveData, TransformSaveData } from "./ElememtSaveData";
 import { ElementData } from "./ElementData";
+import { BatchData } from "./BatchData";
+import { InstanceData } from "./InstanceData";
+import { MaterialData } from "./MaterialData";
 // import { MaterialOpenData, MaterialSaveData } from "./MaterialSaveData";
 import { CategoryData, LevelData } from "./SpaceTreeData";
 import { UnitsUtils } from "geo-three";
@@ -72,13 +76,24 @@ export class ModelData {
     //修改过的元素缓存数据
     public elememtCachelDataMap: Map<number, ElementCachelData> = new Map<number, ElementCachelData>();
 
-    // 爆炸相关
+    // 鐖嗙偢鐩稿叧
     private _originalElementCenters: Map<number, Vector3> = new Map();
     private _originalElementSizes: Map<number, Vector3> = new Map();
     private _explosionOriginalsCached: boolean = false;
+    private _explosionParamsCached: boolean = false;
+    private _explosionDirById: Map<number, Vector3> = new Map();
+    private _explosionBaseById: Map<number, number> = new Map();
+    private _explosionGpuPrepared: boolean = false;
+    private _explosionDirty: boolean = false;
+    private _explosionLastValue: number = 0;
+    private _explosionCpuFactor: number = 0;
+    private _explosionMaterials: Set<Material> = new Set();
+    private readonly _explosionScaleMultiplier: number = 2.5;
     private _identityMatrix: Matrix4 = new Matrix4();
-// *** 核心性能优化 ①：预先创建好用于计算的“工具”对象 ***
+// *** 鏍稿績鎬ц兘浼樺寲 鈶狅：棰勺厛鍒涘建濂界敤浜庤绠楃殑鈥滃伐鍏封€濆璞?***
     private _tempVec3_1: Vector3 = new Vector3();
+    private _tempVec3_2: Vector3 = new Vector3();
+    private _tempVec3_3: Vector3 = new Vector3();
     private _tempMatrix4_1: Matrix4 = new Matrix4();
 
     constructor() {
@@ -119,6 +134,17 @@ export class ModelData {
             this.levelDataMap.clear()
         }
         this.allElementData.clear();
+        this._originalElementCenters.clear();
+        this._originalElementSizes.clear();
+        this._explosionDirById.clear();
+        this._explosionBaseById.clear();
+        this._explosionMaterials.clear();
+        this._explosionOriginalsCached = false;
+        this._explosionParamsCached = false;
+        this._explosionGpuPrepared = false;
+        this._explosionDirty = false;
+        this._explosionLastValue = 0;
+        this._explosionCpuFactor = 0;
     }
 
 
@@ -453,13 +479,20 @@ export class ModelData {
         App.scene.setCameraByBoxAndRotateTo(box)
     }
 
-    public setExplosion(value: number) {
-        const explosionScaleMultiplier = 2.5;
+        public get explosionDirty(): boolean {
+        return this._explosionDirty
+    }
 
-        // 步骤 1: 首次运行时，一次性计算并缓存所有元素的静态原始数据。
+    public get explosionValue(): number {
+        return this._explosionLastValue
+    }
+
+    private ensureExplosionParams() {
+        if (this._explosionParamsCached) return;
+
         if (!this._explosionOriginalsCached) {
             this.allElementData.forEach(element => {
-                if (element) {
+                if (element && element.boundingBox) {
                     this._originalElementCenters.set(element.id, element.boundingBox.getCenter(new Vector3()));
                     this._originalElementSizes.set(element.id, element.boundingBox.getSize(new Vector3()));
                 }
@@ -467,54 +500,228 @@ export class ModelData {
             this._explosionOriginalsCached = true;
         }
 
-        // 步骤 2: 获取模型中心、尺寸，并标准化滑块值。
         const box = this.boundingBox;
-        const center = box.getCenter(new Vector3());
-        const normalizedValue = Math.max(0, Math.min(100, value));
+        const center = box.getCenter(this._tempVec3_1);
+        const size = box.getSize(this._tempVec3_2);
+        const maxDistance = Math.max(size.x, size.y, size.z);
+        const safeMaxDistance = maxDistance > 0 ? maxDistance : 1;
+        const minDistance = safeMaxDistance * 0.05;
 
-        if (normalizedValue === 0) {
+        this.allElementData.forEach(element => {
+            const eleCenter = this._originalElementCenters.get(element.id);
+            const eleSize = this._originalElementSizes.get(element.id);
+            if (!element || !eleCenter || !eleSize) return;
+
+            const dir = this._tempVec3_3.copy(eleCenter).sub(center);
+            const currentDistance = dir.length();
+            if (currentDistance > 1e-6) {
+                dir.normalize();
+            } else {
+                dir.set(0, 0, 0);
+            }
+
+            const eleSizeMax = Math.max(eleSize.x, eleSize.y, eleSize.z);
+            const sizeFactor = 1 + (eleSizeMax / safeMaxDistance);
+            const baseDistance = Math.max(currentDistance, minDistance);
+            const base = baseDistance * sizeFactor * this._explosionScaleMultiplier;
+
+            this._explosionDirById.set(element.id, dir.clone());
+            this._explosionBaseById.set(element.id, base);
+        });
+
+        this._explosionParamsCached = true;
+    }
+
+    private collectExplosionMaterials(material: Material | Material[]) {
+        if (!material) return;
+        if (Array.isArray(material)) {
+            for (const m of material) {
+                if (m) this._explosionMaterials.add(m);
+            }
+            return;
+        }
+        this._explosionMaterials.add(material);
+    }
+
+    private ensureExplosionMaterial(mesh: Mesh) {
+        if (!mesh) return;
+        if (!mesh.userData) mesh.userData = {};
+        if (!mesh.userData.explosionMaterialApplied) {
+            const mat = mesh.material as Material | Material[];
+            if (Array.isArray(mat)) {
+                mesh.material = mat.map(m => m ? m.clone() : m);
+            } else if (mat) {
+                mesh.material = mat.clone();
+            }
+            mesh.userData.explosionMaterialApplied = true;
+        }
+        this.collectExplosionMaterials(mesh.material as Material | Material[]);
+    }
+
+    public prepareExplosionGpu() {
+        if (this._explosionGpuPrepared) return;
+
+        this.ensureExplosionParams();
+
+        this.allElementData.forEach(element => {
+            const dir = this._explosionDirById.get(element.id);
+            const base = this._explosionBaseById.get(element.id);
+            if (!dir || base == null) return;
+
+            if (!element.meshDatas) return;
+            for (const meshData of element.meshDatas) {
+                if (meshData instanceof BatchData) {
+                    const mesh = meshData.mesh as Mesh;
+                    const geometry = mesh.geometry as BufferGeometry;
+                    const position = geometry.getAttribute("position") as BufferAttribute;
+                    if (!position) continue;
+
+                    const count = position.count;
+                    let dirAttr = geometry.getAttribute("explosionDir") as BufferAttribute;
+                    if (!dirAttr || dirAttr.count !== count) {
+                        dirAttr = new BufferAttribute(new Float32Array(count * 3), 3);
+                        geometry.setAttribute("explosionDir", dirAttr);
+                    }
+                    let baseAttr = geometry.getAttribute("explosionBase") as BufferAttribute;
+                    if (!baseAttr || baseAttr.count !== count) {
+                        baseAttr = new BufferAttribute(new Float32Array(count), 1);
+                        geometry.setAttribute("explosionBase", baseAttr);
+                    }
+
+                    const dirArray = dirAttr.array as Float32Array;
+                    const baseArray = baseAttr.array as Float32Array;
+                    for (const index of meshData.indexs) {
+                        const i3 = index * 3;
+                        dirArray[i3] = dir.x;
+                        dirArray[i3 + 1] = dir.y;
+                        dirArray[i3 + 2] = dir.z;
+                        baseArray[index] = base;
+                    }
+                    dirAttr.needsUpdate = true;
+                    baseAttr.needsUpdate = true;
+
+                    this.ensureExplosionMaterial(mesh);
+                } else if (meshData instanceof InstanceData) {
+                    const mesh = meshData.mesh;
+                    const geometry = mesh.geometry as BufferGeometry;
+                    const count = mesh.count;
+
+                    let dirAttr = geometry.getAttribute("explosionDir") as InstancedBufferAttribute;
+                    if (!dirAttr || dirAttr.count !== count) {
+                        dirAttr = new InstancedBufferAttribute(new Float32Array(count * 3), 3);
+                        geometry.setAttribute("explosionDir", dirAttr);
+                    }
+                    let baseAttr = geometry.getAttribute("explosionBase") as InstancedBufferAttribute;
+                    if (!baseAttr || baseAttr.count !== count) {
+                        baseAttr = new InstancedBufferAttribute(new Float32Array(count), 1);
+                        geometry.setAttribute("explosionBase", baseAttr);
+                    }
+
+                    const idx = meshData.index;
+                    dirAttr.setXYZ(idx, dir.x, dir.y, dir.z);
+                    baseAttr.setX(idx, base);
+                    dirAttr.needsUpdate = true;
+                    baseAttr.needsUpdate = true;
+
+                    this.ensureExplosionMaterial(mesh as unknown as Mesh);
+                }
+            }
+        });
+
+        for (const material of this._explosionMaterials) {
+            ShaderUtils.explosionShader(material);
+        }
+
+        // 给拾取/深度材质也应用爆炸着色器，使GPU拾取时位置正确，无需CPU同步
+        const pickMat = MaterialData.pickMaterial;
+        const depthMat = MaterialData.depthMaterial;
+        ShaderUtils.explosionShader(pickMat);
+        ShaderUtils.explosionShader(depthMat);
+        this._explosionMaterials.add(pickMat);
+        this._explosionMaterials.add(depthMat);
+
+        this._explosionGpuPrepared = true;
+    }
+
+    private computeExplosionFactor(value: number): number {
+        const normalizedValue = Math.max(0, Math.min(100, value));
+        return Math.pow(normalizedValue / 100, 1.5);
+    }
+
+    private updateExplosionUniform(factor: number) {
+        for (const material of this._explosionMaterials) {
+            if (!material) continue;
+            if (!material.userData) material.userData = {};
+            material.userData.explosionFactor = factor;
+            const uniforms = material.userData.explosionUniforms;
+            if (uniforms && uniforms.explosionFactor) {
+                uniforms.explosionFactor.value = factor;
+            }
+        }
+    }
+
+    public setExplosionFactorGPU(value: number) {
+        this._explosionLastValue = value;
+        this.ensureExplosionParams();
+        this.prepareExplosionGpu();
+
+        const factor = this.computeExplosionFactor(value);
+        // GPU uniform = 总目标 factor - CPU 已应用的 factor（增量）
+        this.updateExplosionUniform(factor - this._explosionCpuFactor);
+        this._explosionDirty = true;
+
+        App.scene.enableRender();
+    }
+
+    public syncExplosionCPU(value: number) {
+        this._explosionLastValue = value;
+        this.ensureExplosionParams();
+        this.prepareExplosionGpu();
+
+        const factor = this.computeExplosionFactor(value);
+        this.updateExplosionUniform(factor);
+
+        if (factor === 0) {
             this.allElementData.forEach(element => {
                 if (element) element.matrix = this._identityMatrix;
             });
+            this.updateExplosionUniform(0);
+            this._explosionCpuFactor = 0;
+            this._explosionDirty = false;
             App.scene.enableRender();
             return;
         }
 
-        const size = box.getSize(new Vector3());
-        const maxDistance = Math.max(size.x, size.y, size.z);
-        const minDistance = maxDistance * 0.05;
-
-        // *** 核心性能优化 ②：在循环外获取“工具”对象的引用 ***
-        const tempDirection = this._tempVec3_1;
         const tempTranslationMatrix = this._tempMatrix4_1;
+        const tempOffset = this._tempVec3_1;
 
-        // 步骤 3: 遍历所有元素，应用高性能的计算逻辑。
         this.allElementData.forEach(element => {
-            const eleCenter = this._originalElementCenters.get(element.id);
-            const eleSize = this._originalElementSizes.get(element.id);
+            const dir = this._explosionDirById.get(element.id);
+            const base = this._explosionBaseById.get(element.id);
+            if (!element || !dir || base == null) return;
 
-            if (!element || !eleCenter || !eleSize) return;
-
-            // *** 核心性能优化 ③：所有计算都复用预先创建的对象，不再 new ***
-            // 使用 tempDirection 来计算方向，而不是 clone() 一个新向量
-            tempDirection.copy(eleCenter).sub(center);
-            const currentDistance = tempDirection.length();
-            tempDirection.normalize();
-
-            const eleSizeMax = Math.max(eleSize.x, eleSize.y, eleSize.z);
-            const exponentialFactor = Math.pow(normalizedValue / 100, 1.5);
-            const sizeFactor = 1 + (eleSizeMax / maxDistance);
-            const baseDistance = Math.max(currentDistance, minDistance);
-            const distance = baseDistance * exponentialFactor * sizeFactor * explosionScaleMultiplier;
-
-            // 使用 tempDirection 来计算位移，而不是创建一个新向量
-            const offset = tempDirection.multiplyScalar(distance);
-
-            // 使用 tempTranslationMatrix 来创建矩阵，而不是 new 一个新矩阵
-            tempTranslationMatrix.makeTranslation(offset.x, offset.y, offset.z);
+            const distance = base * factor;
+            tempOffset.copy(dir).multiplyScalar(distance);
+            tempTranslationMatrix.makeTranslation(tempOffset.x, tempOffset.y, tempOffset.z);
             element.matrix = tempTranslationMatrix;
         });
 
+        // CPU已接管位移，关闭GPU uniform避免双重叠加
+        this.updateExplosionUniform(0);
+        this._explosionCpuFactor = factor;
+        this._explosionDirty = false;
         App.scene.enableRender();
     }
+
+    public warmExplosionGpu() {
+        this.ensureExplosionParams();
+        this.prepareExplosionGpu();
+        const factor = this.computeExplosionFactor(this._explosionLastValue);
+        this.updateExplosionUniform(factor);
+    }
+
+    public setExplosion(value: number) {
+        this.syncExplosionCPU(value);
+    }
 }
+

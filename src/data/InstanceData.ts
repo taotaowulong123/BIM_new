@@ -14,6 +14,7 @@ export class InstanceData  implements MeshData
     private _color:Color;
 
     private _matrix: Matrix4;
+    private _tempMatrix4: Matrix4;
     public mesh: InstancedMesh
 
     constructor(mesh: InstancedMesh,index: number)
@@ -23,6 +24,7 @@ export class InstanceData  implements MeshData
         this._orignMatrix4=new Matrix4();
 
         this._matrix=new Matrix4();
+        this._tempMatrix4=new Matrix4();
         this._matrix.identity()
         this.mesh.getMatrixAt(index, this._orignMatrix4)
     }
@@ -31,9 +33,8 @@ export class InstanceData  implements MeshData
     public set matrix(value:Matrix4)
     {
         this._matrix.copy(value)
-        let m=this._orignMatrix4.clone();
-        m.premultiply(value)
-        this.mesh.setMatrixAt(this._index, m);
+        this._tempMatrix4.copy(this._orignMatrix4).premultiply(value)
+        this.mesh.setMatrixAt(this._index, this._tempMatrix4);
         this.mesh.instanceMatrix.needsUpdate = true;
         this._boundingBox=null
     }
@@ -121,6 +122,11 @@ export class InstanceData  implements MeshData
     public get orignMatrix4() :Matrix4
     {
        return this._orignMatrix4
+    }
+
+    public get index(): number
+    {
+        return this._index
     }
 
 

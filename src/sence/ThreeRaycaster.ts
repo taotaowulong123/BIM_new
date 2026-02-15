@@ -22,6 +22,14 @@ export class ThreeRaycaster {
 
 	}
 
+    private ensureExplosionSynced() {
+        for (const model of App.scene.mapModels.values()) {
+            if (model && model.explosionDirty && model.syncExplosionCPU) {
+                model.syncExplosionCPU(model.explosionValue);
+            }
+        }
+    }
+
     public getIntersect(event):THREE.Vector3
     {
         if(event.type== "dragend")
@@ -60,6 +68,7 @@ export class ThreeRaycaster {
      * CPU 拾取：通过 THREE.Raycaster 遍历场景求交，从顶点属性读取 elementID
      */
     public getIntersectObjByCPU(event): number {
+        this.ensureExplosionSynced();
         let x = event.offsetX;
         let y = event.offsetY;
         this._mouse.x = (x / this.goldenContainer.clientWidth) * 2 - 1;
@@ -184,6 +193,7 @@ export class ThreeRaycaster {
 
     public getIntersectMesh(event):{id:number,mesh:Mesh,intersectPoint:Vector3}
     {
+        this.ensureExplosionSynced();
         if(event.type== "dragend")
         {
             let rect= this.goldenContainer.getBoundingClientRect()
@@ -472,6 +482,7 @@ export class ThreeRaycaster {
 
     public getIntersectMeshPointByGPU(center:Vector3,normal:Vector3):{id:number,mesh:Mesh,intersectPoint:Vector3,distance:number}
     {
+        this.ensureExplosionSynced();
 
         App.scene.controls.saveState();
         App.scene.camera.position.copy(center);
