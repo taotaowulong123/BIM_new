@@ -5,6 +5,7 @@ export interface Tree {
     label: string;
     children?: Tree[];
     id: number|string;
+    checked?: boolean;
 }
 
 export class ProjectViewComponent

@@ -24,20 +24,41 @@ export class GlbLoaders {
         dracoLoader.setDecoderPath('./lib/draco/');
         loader.setDRACOLoader(dracoLoader);
         View3DComponent.showLoading.value=true;
+        View3DComponent.loadingProgress.value=0;
+        View3DComponent.loadingText.value='模型下载中';
 
         loader.load(gltfUrl,  (glTF)=> {
             if(gltfUrl == '/BridgeLOD8.glb') {
                 glTF.scene.scale.set(80,80,80);
             }
-            GlbLoaders.processScene(world, gltfUrl, glTF.scene);
-            View3DComponent.showLoading.value=false;
-            dracoLoader.dispose();
-            URL.revokeObjectURL(gltfUrl);
-            // let sceneJson = JSON.stringify(world.scene.toJSON());
-            // console.log(sceneJson)
+            let box=new THREE.Box3().setFromObject(glTF.scene)
+            let modelData=new ModelData()
+            world.mapModels.set(gltfUrl,modelData)
+            modelData.name="test"
+            modelData.rootObject=new THREE.Object3D();
+            world.obj.add(modelData.rootObject)
+
+            // 让UI刷新后再执行耗时的合批处理
+            View3DComponent.loadingText.value='模型解析中';
+            View3DComponent.loadingProgress.value=70;
+            setTimeout(() => {
+                GlbLoaders.batchAndInstance(glTF.scene, modelData)
+
+                View3DComponent.loadingText.value='构建构件树';
+                View3DComponent.loadingProgress.value=90;
+                setTimeout(() => {
+                    modelData.showSpaceTree();
+                    box.applyMatrix4( modelData.rootObject.matrix)
+                    world.setCameraByBox(box);
+                    View3DComponent.showLoading.value=false;
+                    dracoLoader.dispose();
+                    URL.revokeObjectURL(gltfUrl);
+                }, 0);
+            }, 0);
         }, function (xhr) {
-            const percent = xhr.loaded / xhr.total;
-            // console.log('加载进度' + percent * 100 + '%');
+            if (xhr.total > 0) {
+                View3DComponent.loadingProgress.value = Math.round(xhr.loaded / xhr.total * 70);
+            }
         },undefined,  (e)=> {
             window.alert(e);
             dracoLoader.dispose();
@@ -51,10 +72,7 @@ export class GlbLoaders {
         if (world.mapModels.has(key)) return;
         world.clearModel();
 
-        // 确保所有子对象的世界矩阵已计算（IFC等外部加载器可能未计算）
-        scene.updateMatrixWorld(true);
-
-        // 预处理：将多材质Mesh拆分为单材质Mesh（IFC模型需要）
+        // 预处理：将多材质Mesh拆分为单材质Mesh（IFC模型需要，GLB会跳过）
         scene = GlbLoaders.splitMultiMaterialMeshes(scene);
 
         let box = new THREE.Box3().setFromObject(scene);
@@ -86,6 +104,10 @@ export class GlbLoaders {
 
         if (toSplit.length === 0) return scene;
 
+        // 只有存在多材质Mesh（IFC特征）时才需要确保世界矩阵已计算
+        // GLB模型不会走到这里，避免无用的全场景矩阵重算
+        scene.updateMatrixWorld(true);
+
         for (const { mesh, parent } of toSplit) {
             const geometry = mesh.geometry;
             const materials = mesh.material as Material[];
@@ -105,43 +127,46 @@ export class GlbLoaders {
             const expressIDAttr = geometry.getAttribute('expressID');
 
             if (expressIDAttr) {
-                // 按 (expressID, materialIndex) 分组三角面
-                const faceGroups = new Map<string, { expressID: number, matIdx: number, faceIndices: number[] }>();
+                // 直接访问底层 TypedArray，避免 .getX() 的额外开销
+                const indexArray = origIndex.array;
+                const expressIDArray = expressIDAttr.array;
+
+                // 单次遍历：直接按 expressID → matIdx 分组，省去字符串 key 和二次归类
+                const elementGroups = new Map<number, Map<number, number[]>>();
 
                 for (const group of groups) {
                     const matIdx = group.materialIndex || 0;
-                    for (let i = group.start; i < group.start + group.count; i += 3) {
-                        const vertIdx = origIndex.getX(i);
-                        const expressID = expressIDAttr.getX(vertIdx);
-                        const key = `${expressID}_${matIdx}`;
+                    const end = group.start + group.count;
+                    for (let i = group.start; i < end; i += 3) {
+                        const expressID = expressIDArray[indexArray[i]] as number;
 
-                        if (!faceGroups.has(key)) {
-                            faceGroups.set(key, { expressID, matIdx, faceIndices: [] });
+                        let matMap = elementGroups.get(expressID);
+                        if (!matMap) {
+                            matMap = new Map();
+                            elementGroups.set(expressID, matMap);
                         }
-                        faceGroups.get(key)!.faceIndices.push(i, i + 1, i + 2);
-                    }
-                }
 
-                // 按 expressID 归类
-                const elementGroups = new Map<number, { expressID: number, matIdx: number, faceIndices: number[] }[]>();
-                for (const fg of faceGroups.values()) {
-                    if (!elementGroups.has(fg.expressID)) {
-                        elementGroups.set(fg.expressID, []);
+                        let faceIndices = matMap.get(matIdx);
+                        if (!faceIndices) {
+                            faceIndices = [];
+                            matMap.set(matIdx, faceIndices);
+                        }
+
+                        faceIndices.push(i, i + 1, i + 2);
                     }
-                    elementGroups.get(fg.expressID)!.push(fg);
                 }
 
                 // 为每个 expressID 创建一个 Group，下面挂单材质 Mesh
-                for (const [expressID, fgs] of elementGroups) {
+                for (const [expressID, matMap] of elementGroups) {
                     const elemGroup = new THREE.Group();
                     elemGroup.name = `ifc-${expressID}`;
                     elemGroup.userData = { name: `IFC-${expressID}` };
 
-                    for (const fg of fgs) {
-                        const mat = materials[fg.matIdx];
+                    for (const [matIdx, faceIndices] of matMap) {
+                        const mat = materials[matIdx];
                         if (!mat) continue;
 
-                        const subGeom = GlbLoaders.extractSubGeometry(geometry, origIndex, fg.faceIndices);
+                        const subGeom = GlbLoaders.extractSubGeometry(geometry, indexArray, faceIndices);
                         const subMesh = new THREE.Mesh(subGeom, mat);
                         subMesh.matrixWorld.copy(mesh.matrixWorld);
                         elemGroup.add(subMesh);
@@ -151,16 +176,18 @@ export class GlbLoaders {
                 }
             } else {
                 // 无 expressID，仅按材质分组
+                const indexArray = origIndex.array;
                 for (const group of groups) {
                     const mat = materials[group.materialIndex || 0];
                     if (!mat) continue;
 
-                    const faceIndices: number[] = [];
-                    for (let i = group.start; i < group.start + group.count; i++) {
-                        faceIndices.push(i);
+                    const count = group.count;
+                    const faceIndices = new Array(count);
+                    for (let i = 0; i < count; i++) {
+                        faceIndices[i] = group.start + i;
                     }
 
-                    const subGeom = GlbLoaders.extractSubGeometry(geometry, origIndex, faceIndices);
+                    const subGeom = GlbLoaders.extractSubGeometry(geometry, indexArray, faceIndices);
                     const subMesh = new THREE.Mesh(subGeom, mat);
                     subMesh.matrixWorld.copy(mesh.matrixWorld);
                     subMesh.name = mesh.name;
@@ -182,41 +209,64 @@ export class GlbLoaders {
 
     /**
      * 从源几何体中按索引列表提取子几何体（只保留用到的顶点）
+     * 使用直接数组访问和内联拷贝优化性能
      */
     private static extractSubGeometry(
         srcGeometry: BufferGeometry,
-        origIndex: BufferAttribute,
+        indexArray: ArrayLike<number>,
         indexPositions: number[]
     ): BufferGeometry {
         const vertexMap = new Map<number, number>();
         let newVertexIndex = 0;
-        const subIndices: number[] = [];
+        const len = indexPositions.length;
+        const subIndices = new Uint32Array(len);
 
-        for (const i of indexPositions) {
-            const origVert = origIndex.getX(i);
-            if (!vertexMap.has(origVert)) {
-                vertexMap.set(origVert, newVertexIndex++);
+        for (let k = 0; k < len; k++) {
+            const origVert = indexArray[indexPositions[k]];
+            let mapped = vertexMap.get(origVert);
+            if (mapped === undefined) {
+                mapped = newVertexIndex++;
+                vertexMap.set(origVert, mapped);
             }
-            subIndices.push(vertexMap.get(origVert)!);
+            subIndices[k] = mapped;
         }
 
         const subGeom = new BufferGeometry();
-        const vertCount = vertexMap.size;
+        const vertCount = newVertexIndex;
 
         for (const attrName in srcGeometry.attributes) {
             if (attrName === 'expressID') continue; // 跳过 IFC 专属属性
             const srcAttr = srcGeometry.attributes[attrName];
             const itemSize = srcAttr.itemSize;
-            const TypedArrayCtor = srcAttr.array.constructor as any;
+            const srcArray = srcAttr.array;
+            const TypedArrayCtor = srcArray.constructor as any;
             const newArray = new TypedArrayCtor(vertCount * itemSize);
+
             for (const [origIdx, newIdx] of vertexMap) {
-                for (let c = 0; c < itemSize; c++) {
-                    newArray[newIdx * itemSize + c] = srcAttr.array[origIdx * itemSize + c];
+                const srcOff = origIdx * itemSize;
+                const dstOff = newIdx * itemSize;
+                // 按常见 itemSize 内联拷贝，避免内层循环开销
+                if (itemSize === 3) {
+                    newArray[dstOff]     = srcArray[srcOff];
+                    newArray[dstOff + 1] = srcArray[srcOff + 1];
+                    newArray[dstOff + 2] = srcArray[srcOff + 2];
+                } else if (itemSize === 2) {
+                    newArray[dstOff]     = srcArray[srcOff];
+                    newArray[dstOff + 1] = srcArray[srcOff + 1];
+                } else if (itemSize === 4) {
+                    newArray[dstOff]     = srcArray[srcOff];
+                    newArray[dstOff + 1] = srcArray[srcOff + 1];
+                    newArray[dstOff + 2] = srcArray[srcOff + 2];
+                    newArray[dstOff + 3] = srcArray[srcOff + 3];
+                } else {
+                    for (let c = 0; c < itemSize; c++) {
+                        newArray[dstOff + c] = srcArray[srcOff + c];
+                    }
                 }
             }
             subGeom.setAttribute(attrName, new BufferAttribute(newArray, itemSize, srcAttr.normalized));
         }
-        subGeom.setIndex(subIndices);
+        subGeom.setIndex(new THREE.BufferAttribute(subIndices, 1));
 
         return subGeom;
     }

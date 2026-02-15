@@ -22,6 +22,9 @@ export const cacheDebugMetrics = reactive({
   flushReason: '--' as string,
   pendingQueueSize: 0,
 
+  // 后端状态
+  backendStatus: 'online' as 'online' | 'offline' | 'checking',
+
   // 固定参数（展示用）
   BATCH_SIZE: 1024,
   FLUSH_INTERVAL: 50,

@@ -3,7 +3,7 @@
     <!-- ✅ 自定义 loading 动画 -->
     <div v-if="View3DComponent.showLoading.value" class="custom-loading">
       <div class="spinner"></div>
-      <p class="loading-text">模型加载中...</p>
+      <p class="loading-text">{{ View3DComponent.loadingText.value }}... {{ View3DComponent.loadingProgress.value }}%</p>
     </div>
 
     <!-- 原有内容保持不变 -->
@@ -20,7 +20,7 @@
 
 <script setup lang="ts">
 import { App } from "../App";
-import { defineAsyncComponent, onMounted, ref } from "vue";
+import { defineAsyncComponent, onMounted, onBeforeUnmount, ref } from "vue";
 import { View3DComponent } from './View3DComponent';
 import { ToolBarComponent,ToolBarData} from "./ToolBarComponent";
 
@@ -64,6 +64,12 @@ onMounted(() => {
   //   App.scene.css2dRenderer.domElement.classList.add("css2dRenderer");
   //   container.appendChild(App.scene.css2dRenderer.domElement);
   // }
+});
+
+onBeforeUnmount(() => {
+  if (App.scene) {
+    App.scene.clearModel();
+  }
 });
 
 const allowDrop = (event, stop) => {

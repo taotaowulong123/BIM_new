@@ -129,6 +129,14 @@ export class PropertyCacheService {
   // 上次查询是否命中缓存（供UI显示指标用）
   public lastQueryWasCacheHit = false;
 
+  // 后端可用性检测
+  private backendOnline = true;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly RETRY_INTERVAL = 30000; // 30秒后重试
+  private consecutiveFailures = 0;
+  private readonly MAX_FAILURES = 1; // 连续失败1次即判定为离线
+  private readonly REQUEST_TIMEOUT = 5000; // 属性请求超时5秒（比全局30秒更快失败）
+
   private constructor(capacity: number = 5000) {
     this.lruCache = new LRUCache(capacity);
     cacheDebugMetrics.cacheCapacity = capacity;
@@ -143,6 +151,8 @@ export class PropertyCacheService {
 
   setRequestInstance(instance: any): void {
     this.requestInstance = instance;
+    // 初始化时立即探测后端是否可用
+    this.checkBackendHealth();
   }
 
   /**
@@ -159,12 +169,19 @@ export class PropertyCacheService {
       return cached;
     }
 
-    // 2. 缓存miss — 中断正在进行的预取
+    // 2. 后端离线时直接返回null，不发请求
+    if (!this.backendOnline) {
+      this.lastQueryWasCacheHit = false;
+      cacheDebugMetrics.missCount++;
+      return null;
+    }
+
+    // 3. 缓存miss — 中断正在进行的预取
     this.lastQueryWasCacheHit = false;
     cacheDebugMetrics.missCount++;
     this.prefetchAborted = true;
 
-    // 3. 加入合并队列，标记为交互请求
+    // 4. 加入合并队列，标记为交互请求
     return this.enqueue(guid, true);
   }
 
@@ -223,7 +240,14 @@ export class PropertyCacheService {
         throw new Error('requestInstance未初始化');
       }
 
-      const res = await this.requestInstance.axiosInstance.post('/bim/property/byUniqueIds', guids);
+      const res = await this.requestInstance.axiosInstance.post('/bim/property/byUniqueIds', guids, { timeout: this.REQUEST_TIMEOUT });
+
+      // 请求成功，重置失败计数
+      this.consecutiveFailures = 0;
+      if (!this.backendOnline) {
+        this.backendOnline = true;
+        cacheDebugMetrics.backendStatus = 'online';
+      }
 
       if (res.code === '200' && res.data) {
         // 建立uniqueId -> 属性数据的映射
@@ -253,11 +277,64 @@ export class PropertyCacheService {
         }
       }
     } catch (e) {
+      // 请求失败，累计失败次数
+      this.consecutiveFailures++;
+      if (this.consecutiveFailures >= this.MAX_FAILURES) {
+        this.markOffline();
+      }
+
       for (const [, callbacks] of batch) {
         for (const cb of callbacks) {
-          cb.reject(e);
+          cb.resolve(null); // 失败时返回null而非reject，避免上层报错
         }
       }
+    }
+  }
+
+  /**
+   * 标记后端离线，停止所有请求，定时重试
+   */
+  private markOffline(): void {
+    if (!this.backendOnline) return;
+    this.backendOnline = false;
+    cacheDebugMetrics.backendStatus = 'offline';
+    console.warn('[PropertyCache] 后端不可用，已暂停请求，' + this.RETRY_INTERVAL / 1000 + '秒后重试');
+
+    // 终止正在进行的预取
+    this.prefetchAborted = true;
+
+    // 定时探测恢复
+    if (!this.retryTimer) {
+      this.retryTimer = setTimeout(() => {
+        this.retryTimer = null;
+        this.checkBackendHealth();
+      }, this.RETRY_INTERVAL);
+    }
+  }
+
+  /**
+   * 探测后端是否恢复，恢复则重新启用请求
+   */
+  private async checkBackendHealth(): Promise<void> {
+    if (!this.requestInstance) return;
+    cacheDebugMetrics.backendStatus = 'checking';
+
+    try {
+      // 用 GET / 做轻量探测（不需要认证，返回 "success"）
+      await this.requestInstance.axiosInstance.get('/', { timeout: this.REQUEST_TIMEOUT });
+      // 成功 — 后端在线
+      this.backendOnline = true;
+      this.consecutiveFailures = 0;
+      cacheDebugMetrics.backendStatus = 'online';
+    } catch {
+      // 不可用，标记离线并定时重试
+      this.backendOnline = false;
+      cacheDebugMetrics.backendStatus = 'offline';
+      console.warn('[PropertyCache] 后端不可用，已暂停请求，' + this.RETRY_INTERVAL / 1000 + '秒后重试');
+      this.retryTimer = setTimeout(() => {
+        this.retryTimer = null;
+        this.checkBackendHealth();
+      }, this.RETRY_INTERVAL);
     }
   }
 
@@ -269,6 +346,7 @@ export class PropertyCacheService {
    */
   startFrustumPrefetch(): void {
     if (this.isPrefetching) return;
+    if (!this.backendOnline) return; // 后端离线时跳过预取
     this.isPrefetching = true;
     this.prefetchAborted = false;
     cacheDebugMetrics.prefetchStatus = 'scanning';
@@ -347,7 +425,7 @@ export class PropertyCacheService {
         if (uncached.length === 0) continue;
 
         try {
-          const res = await this.requestInstance.axiosInstance.post('/bim/property/byUniqueIds', uncached);
+          const res = await this.requestInstance.axiosInstance.post('/bim/property/byUniqueIds', uncached, { timeout: this.REQUEST_TIMEOUT });
           if (res.code === '200' && res.data) {
             for (const item of res.data) {
               if (item.uniqueId) {

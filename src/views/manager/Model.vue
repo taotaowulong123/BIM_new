@@ -3,7 +3,7 @@
     <!-- 加载 GLB 模型 - 独立行 -->
     <div class="glb-bar">
       <el-dropdown trigger="click" @command="downloadModel">
-        <span class="glb-button">示例模型 ▼</span>
+        <span class="glb-button">加载示例glb</span>
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item v-for="m in exampleModels" :key="m.name" :command="m">
@@ -21,7 +21,7 @@
       <span class="glb-button" @click="loadExampleIFC">加载示例IFC</span>
       <span class="glb-bar-divider"></span>
       <label for="fileIFC" class="glb-button">
-        加载IFC
+        加载本地IFC
         <input id="fileIFC" name="fileIFC" type="file" accept=".ifc" style="display: none" @change="openIFCClick" />
       </label>
     </div>
@@ -77,10 +77,11 @@ const openGLTFClick = (event) => {
 
 // 示例模型列表
 const exampleModels = ref([
-  { name: '办公室', url: './models/examples/办公室.glb' },
-  { name: '别墅', url: './models/examples/别墅.glb' },
-  { name: '建工培训楼', url: './models/examples/建工培训楼.glb' },
-  { name: '十号楼', url: './models/examples/十号楼.glb' },
+  { name: '办公室', url: '/models/examples/办公室.glb' },
+  { name: '别墅', url: '/models/examples/别墅.glb' },
+  { name: '建工培训楼', url: '/models/examples/建工培训楼.glb' },
+  { name: '十号楼', url: '/models/examples/十号楼.glb' },
+  { name: 'test', url: '/models/examples/test.glb' },
 ]);
 
 const downloadModel = (model: { name: string; url: string }) => {
