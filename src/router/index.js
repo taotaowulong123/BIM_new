@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router';
+import { createRouter, createWebHashHistory } from 'vue-router';
 import { defineAsyncComponent } from 'vue'; // 用于异步组件
 
 // 导入需要的组件
@@ -61,7 +61,7 @@ const routes = [
 
 // 创建路由实例
 const router = createRouter({
-    history: createWebHistory(),
+    history: createWebHashHistory(),
     routes
 });
 

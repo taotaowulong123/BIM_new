@@ -77,10 +77,10 @@ const openGLTFClick = (event) => {
 
 // 示例模型列表
 const exampleModels = ref([
-  { name: '办公室', url: '/models/examples/办公室.glb' },
-  { name: '别墅', url: '/models/examples/别墅.glb' },
-  { name: '建工培训楼', url: '/models/examples/建工培训楼.glb' },
-  { name: '十号楼', url: '/models/examples/十号楼.glb' },
+  { name: '办公室', url: './models/examples/办公室.glb' },
+  { name: '别墅', url: './models/examples/别墅.glb' },
+  { name: '建工培训楼', url: './models/examples/建工培训楼.glb' },
+  { name: '十号楼', url: './models/examples/十号楼.glb' },
 ]);
 
 const downloadModel = (model: { name: string; url: string }) => {
@@ -88,9 +88,9 @@ const downloadModel = (model: { name: string; url: string }) => {
 };
 
 const loadExampleIFC = async () => {
-  const ifcUrl = encodeURI('/models/examples/IFC/新光大桥缩尺模型1.ifc');
+  const ifcUrl = encodeURI('./models/examples/IFC/新光大桥缩尺模型1.ifc');
   const ifcLoader = new IFCLoader();
-  await ifcLoader.ifcManager.setWasmPath('/');
+  await ifcLoader.ifcManager.setWasmPath('./');
   ifcLoader.load(ifcUrl, (ifcModel) => {
     GlbLoaders.processScene(App.scene, ifcUrl, ifcModel);
   }, undefined, (error) => {
@@ -104,7 +104,7 @@ const openIFCClick = async (event) => {
   if (file) {
     const ifcUrl = URL.createObjectURL(file);
     const ifcLoader = new IFCLoader();
-    await ifcLoader.ifcManager.setWasmPath('/');
+    await ifcLoader.ifcManager.setWasmPath('./');
     ifcLoader.load(ifcUrl, (ifcModel) => {
       GlbLoaders.processScene(App.scene, ifcUrl, ifcModel);
       URL.revokeObjectURL(ifcUrl);

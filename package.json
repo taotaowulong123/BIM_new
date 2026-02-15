@@ -1,13 +1,17 @@
 {
-  "name": "vite-project",
+  "name": "bim-monitor",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
     "build-only": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "electron:dev": "vite & sleep 3 && electron .",
+    "electron:build": "vite build && electron-builder --win",
+    "electron:build-dir": "vite build && electron-builder --win --dir"
   },
   "dependencies": {
     "@amap/amap-jsapi-loader": "^1.0.1",
@@ -35,6 +39,8 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.1.2",
+    "electron": "^40.4.1",
+    "electron-builder": "^26.7.0",
     "mitt": "^3.0.1",
     "ts-loader": "^9.5.1",
     "typescript": "^5.5.3",
@@ -46,5 +52,43 @@
     "web-ifc-three": {
       "three": "$three"
     }
+  },
+  "build": {
+    "appId": "com.bim.monitor",
+    "productName": "BIM结构健康监测系统",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "public/config.json"
+    ],
+    "extraResources": [
+      {
+        "from": "public",
+        "to": "public",
+        "filter": [
+          "config.json"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "BIM监测系统"
+    },
+    "forceCodeSigning": false
   }
 }
