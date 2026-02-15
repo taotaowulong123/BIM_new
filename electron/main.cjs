@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu } = require('electron')
+const { app, BrowserWindow, Menu, globalShortcut } = require('electron')
 const path = require('path')
 
 // 开发环境判断
@@ -82,6 +82,13 @@ function createWindow() {
     }
     win.maximize()
     win.show()
+  })
+
+  // F12 打开/关闭开发者工具
+  win.webContents.on('before-input-event', (event, input) => {
+    if (input.key === 'F12') {
+      win.webContents.toggleDevTools()
+    }
   })
 }
 

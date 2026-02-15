@@ -58,6 +58,10 @@ export class GlbLoaders {
         }, function (xhr) {
             if (xhr.total > 0) {
                 View3DComponent.loadingProgress.value = Math.round(xhr.loaded / xhr.total * 70);
+            } else if (xhr.loaded > 0) {
+                // 本地文件(file://协议)无total，显示已加载大小
+                const mb = (xhr.loaded / (1024 * 1024)).toFixed(1);
+                View3DComponent.loadingText.value = `模型下载中 (${mb}MB)`;
             }
         },undefined,  (e)=> {
             window.alert(e);
