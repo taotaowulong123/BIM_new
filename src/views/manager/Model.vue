@@ -21,7 +21,7 @@
       <span class="glb-button" @click="loadExampleIFC">加载示例IFC</span>
       <span class="glb-bar-divider"></span>
       <label for="fileIFC" class="glb-button">
-        加载IFC
+        加载本地IFC
         <input id="fileIFC" name="fileIFC" type="file" accept=".ifc" style="display: none" @change="openIFCClick" />
       </label>
     </div>

@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="toolbar">
     <!-- 工具栏按钮组 -->
     <el-checkbox-group v-model="checkboxGroup" size="large" v-if="show">
@@ -396,8 +396,10 @@ const setMap = () => {
 
 const showToolbar = (name: string, add: boolean) => {
   if (name === "显示地图") setMap()
-  if (add && !checkboxGroup.value.includes(name)) {
-    checkboxGroup.value.push(name)
+  if (add) {
+    if (!checkboxGroup.value.includes(name)) {
+      checkboxGroup.value.push(name)
+    }
     return
   }
   checkboxGroup.value = checkboxGroup.value.filter(v => v !== name)
@@ -661,3 +663,4 @@ defineExpose({ showToolbar })
 }
 
 </style>
+
