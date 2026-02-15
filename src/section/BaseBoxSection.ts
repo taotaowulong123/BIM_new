@@ -273,16 +273,29 @@ export class BaseBoxSection {
 
   private gui:GUI;
   private surface;
+  private sectionCenter: Vector3; // 剖切盒中心点，用于将绝对坐标转为相对偏移
 
   private addDragListener() {
       if (this.gui == null) {
+        // 记录包围盒中心和半尺寸，GUI 显示相对于中心的偏移值
+        this.sectionCenter = new Vector3(
+          (this.boxMin.x + this.boxMax.x) / 2,
+          (this.boxMin.y + this.boxMax.y) / 2,
+          (this.boxMin.z + this.boxMax.z) / 2
+        );
+        const halfSize = new Vector3(
+          (this.boxMax.x - this.boxMin.x) / 2,
+          (this.boxMax.y - this.boxMin.y) / 2,
+          (this.boxMax.z - this.boxMin.z) / 2
+        );
+
         let surface = {
-          上: Math.ceil(this.boxMax.y),
-          下: Math.floor(this.boxMin.y),
-          左: Math.ceil(this.boxMax.x),
-          右: Math.floor(this.boxMin.x),
-          前: Math.ceil(this.boxMax.z),
-          后: Math.floor(this.boxMin.z),
+          上: Math.ceil(halfSize.y),
+          下: Math.floor(-halfSize.y),
+          左: Math.ceil(halfSize.x),
+          右: Math.floor(-halfSize.x),
+          前: Math.ceil(halfSize.z),
+          后: Math.floor(-halfSize.z),
         }
         this.surface = surface;
         let roamtoolbar = document.getElementById("container");
@@ -303,41 +316,41 @@ export class BaseBoxSection {
         roamtoolbar.appendChild(this.gui.domElement);
         roamtoolbar.style.display
         this.gui.root.title("剖切功能")
-        this.gui.add(this.surface, "上", Math.floor(5 * this.boxMin.y), Math.ceil(5 * this.boxMax.y)).onFinishChange((value) => {
+        this.gui.add(this.surface, "上", Math.floor(-5 * halfSize.y), Math.ceil(5 * halfSize.y)).onFinishChange((value) => {
           this.drag.axis = '上';
-          const vector = new THREE.Vector3(1.0, value, 1.0); // 创建 Vector3 对象
-          this.drag.updateSectionBox(vector); // 传入 Vector3
-          App.scene.enableRender(); // 立即渲染更新
+          const vector = new THREE.Vector3(1.0, value + this.sectionCenter.y, 1.0);
+          this.drag.updateSectionBox(vector);
+          App.scene.enableRender();
         });
-        this.gui.add(this.surface, "下", Math.floor(5 * this.boxMin.y), Math.ceil(5 * this.boxMax.y)).onFinishChange((value) => {
+        this.gui.add(this.surface, "下", Math.floor(-5 * halfSize.y), Math.ceil(5 * halfSize.y)).onFinishChange((value) => {
           this.drag.axis = '下';
-          const vector = new THREE.Vector3(1.0, value, 1.0); // 创建 Vector3 对象
-          this.drag.updateSectionBox(vector); // 传入 Vector3
-          App.scene.enableRender(); // 立即渲染更新
+          const vector = new THREE.Vector3(1.0, value + this.sectionCenter.y, 1.0);
+          this.drag.updateSectionBox(vector);
+          App.scene.enableRender();
         });
-        this.gui.add(this.surface, "左", Math.floor(5 * this.boxMin.x), Math.ceil(5 * this.boxMax.x)).onFinishChange((value) => {
+        this.gui.add(this.surface, "左", Math.floor(-5 * halfSize.x), Math.ceil(5 * halfSize.x)).onFinishChange((value) => {
           this.drag.axis = '左';
-          const vector = new THREE.Vector3(value, 1.0, 1.0); // 创建 Vector3 对象
-          this.drag.updateSectionBox(vector); // 传入 Vector3
-          App.scene.enableRender(); // 立即渲染更新
+          const vector = new THREE.Vector3(value + this.sectionCenter.x, 1.0, 1.0);
+          this.drag.updateSectionBox(vector);
+          App.scene.enableRender();
         });
-        this.gui.add(this.surface, "右", Math.floor(5 * this.boxMin.x), Math.ceil(5 * this.boxMax.x)).onFinishChange((value) => {
+        this.gui.add(this.surface, "右", Math.floor(-5 * halfSize.x), Math.ceil(5 * halfSize.x)).onFinishChange((value) => {
           this.drag.axis = '右';
-          const vector = new THREE.Vector3(value, 1.0, 1.0); // 创建 Vector3 对象
-          this.drag.updateSectionBox(vector); // 传入 Vector3
-          App.scene.enableRender(); // 立即渲染更新
+          const vector = new THREE.Vector3(value + this.sectionCenter.x, 1.0, 1.0);
+          this.drag.updateSectionBox(vector);
+          App.scene.enableRender();
         });
-        this.gui.add(this.surface, "前", Math.floor(5 * this.boxMin.z), Math.ceil(5 * this.boxMax.z)).onFinishChange((value) => {
+        this.gui.add(this.surface, "前", Math.floor(-5 * halfSize.z), Math.ceil(5 * halfSize.z)).onFinishChange((value) => {
           this.drag.axis = '前';
-          const vector = new THREE.Vector3(1.0, 1.0, value); // 创建 Vector3 对象
-          this.drag.updateSectionBox(vector); // 传入 Vector3
-          App.scene.enableRender(); // 立即渲染更新
+          const vector = new THREE.Vector3(1.0, 1.0, value + this.sectionCenter.z);
+          this.drag.updateSectionBox(vector);
+          App.scene.enableRender();
         });
-        this.gui.add(this.surface, "后", Math.floor(5 * this.boxMin.z), Math.ceil(5 * this.boxMax.z)).onFinishChange((value) => {
+        this.gui.add(this.surface, "后", Math.floor(-5 * halfSize.z), Math.ceil(5 * halfSize.z)).onFinishChange((value) => {
           this.drag.axis = '后';
-          const vector = new THREE.Vector3(1.0, 1.0, value); // 创建 Vector3 对象
-          this.drag.updateSectionBox(vector); // 传入 Vector3
-          App.scene.enableRender(); // 立即渲染更新
+          const vector = new THREE.Vector3(1.0, 1.0, value + this.sectionCenter.z);
+          this.drag.updateSectionBox(vector);
+          App.scene.enableRender();
         });
       }
   }
@@ -461,13 +474,14 @@ export class BaseBoxSection {
     // updates section box, thus applies section
     updateSectionBox: (point: Vector3) => {
       const minSize = BaseBoxSection.MIN_WIDTH; // min size of section box
+      const center = this.sectionCenter; // 中心点，用于偏移显示
       switch (this.drag.axis) {
         case "上": // up
           this.boxMax.setY(Math.max(this.boxMin.y + minSize, point.y));
           this.gui.controllers.forEach(controller => {
             if (this.drag.axis == controller.property){
-              const propName = controller.property; // 获取控制器的属性名
-              this.surface[propName] = point.y;
+              const propName = controller.property;
+              this.surface[propName] = point.y - center.y;
               controller.updateDisplay();
             }
           })
@@ -476,8 +490,8 @@ export class BaseBoxSection {
           this.boxMin.setY(Math.min(this.boxMax.y - minSize, point.y));
           this.gui.controllers.forEach(controller => {
             if (this.drag.axis == controller.property){
-              const propName = controller.property; // 获取控制器的属性名
-              this.surface[propName] = point.y;
+              const propName = controller.property;
+              this.surface[propName] = point.y - center.y;
               controller.updateDisplay();
             }
           })
@@ -486,8 +500,8 @@ export class BaseBoxSection {
           this.boxMin.setX(Math.min(this.boxMax.x - minSize, point.x));
           this.gui.controllers.forEach(controller => {
             if (this.drag.axis == controller.property){
-              const propName = controller.property; // 获取控制器的属性名
-              this.surface[propName] = point.x;
+              const propName = controller.property;
+              this.surface[propName] = point.x - center.x;
               controller.updateDisplay();
             }
           })
@@ -496,8 +510,8 @@ export class BaseBoxSection {
           this.boxMax.setX(Math.max(this.boxMin.x + minSize, point.x));
           this.gui.controllers.forEach(controller => {
             if (this.drag.axis == controller.property){
-              const propName = controller.property; // 获取控制器的属性名
-              this.surface[propName] = point.x;
+              const propName = controller.property;
+              this.surface[propName] = point.x - center.x;
               controller.updateDisplay();
             }
           })
@@ -506,8 +520,8 @@ export class BaseBoxSection {
           this.boxMax.setZ(Math.max(this.boxMin.z + minSize, point.z));
           this.gui.controllers.forEach(controller => {
             if (this.drag.axis == controller.property){
-              const propName = controller.property; // 获取控制器的属性名
-              this.surface[propName] = point.z;
+              const propName = controller.property;
+              this.surface[propName] = point.z - center.z;
               controller.updateDisplay();
             }
           })
@@ -516,8 +530,8 @@ export class BaseBoxSection {
           this.boxMin.setZ(Math.min(this.boxMax.z - minSize, point.z));
           this.gui.controllers.forEach(controller => {
             if (this.drag.axis == controller.property){
-              const propName = controller.property; // 获取控制器的属性名
-              this.surface[propName] = point.z;
+              const propName = controller.property;
+              this.surface[propName] = point.z - center.z;
               controller.updateDisplay();
             }
           })

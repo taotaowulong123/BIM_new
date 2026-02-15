@@ -26,3 +26,6 @@ dist-ssr
 # Large files (exceeding GitHub's 100MB limit)
 # Ignore all .glb files in public directory
 public/**/*.glb
+
+# Electron build output
+release/
