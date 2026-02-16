@@ -666,6 +666,13 @@ export class ModelData {
         this.prepareExplosionGpu();
 
         const factor = this.computeExplosionFactor(value);
+
+        // 滑条归零且有未同步的CPU状态时，直接完整重置
+        if (factor === 0 && this._explosionCpuFactor !== 0) {
+            this.syncExplosionCPU(0);
+            return;
+        }
+
         // GPU uniform = 总目标 factor - CPU 已应用的 factor（增量）
         this.updateExplosionUniform(factor - this._explosionCpuFactor);
         this._explosionDirty = true;

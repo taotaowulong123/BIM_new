@@ -84,7 +84,7 @@ export class OperationBase {
     // 4: 第五按钮，通常是浏览器的"前进"按钮（某些鼠标支持）。
     let x = event.clientX - this.lastX;
     let y = event.clientY - this.lastY;
-    if ((Math.abs(x) <= 1 && Math.abs(y) <= 0)) {
+    if ((Math.abs(x) <= 2 && Math.abs(y) <= 2)) {
       const t0 = performance.now();
       let id = renderStatsMetrics.pickingMode === 'CPU'
           ? App.scene.raycaster.getIntersectObjByCPU(event)

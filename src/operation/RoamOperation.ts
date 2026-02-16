@@ -357,77 +357,75 @@ export class RoamOperation extends OperationBase {
         let depth = App.scene.raycaster.getDepthByGPU(null, 0)
         //let depth= this.raycaster.getDepthByGPU(-Math.PI/2,Math.PI/2)
 
-        if (depth! > 1) {
-            let dis = depth - 1.50
-            if (Math.abs(dis) < 0.001) {
-                return;
-            }
-            let g = 9.8
-            //落地时间计算 h=1/2gt^2
-            let time = Math.sqrt(2 * Math.abs(dis) / g)
-            //console.log("深度："+depth+"；位移："+dis+";时间"+time)
-            const cameraControls =  App.scene.controls
-            const animationProgress = { value: 0 };
-            const source = this;
-            let start = 0;
-
-            if (dis < 0.2) {
-                cameraControls.elevate(-dis, false)
-                cameraControls.update()
-                App.scene.enableRender()
-                return
-            }
-
-            if (this.pathAnimation) {
-                this.pathAnimation.kill()
-            }
-
-            this.pathAnimation = gsap.fromTo(
-                animationProgress,
-                {
-                    value: 0,
-                },
-                {
-                    value: time,
-                    duration: time,//动画时间
-                    overwrite: true,
-                    paused: true,
-                    ease: "linear",
-                    onUpdateParams: [animationProgress],
-                    onUpdate({ value }) {
-                        if (!this.isActive()) return;
-
-                        let time = value
-                        value = 1 / 2 * g * time * time
-                        // console.log("时间："+time+";高度"+value+"；速度："+g*time)
-                        //console.log(value)
-                        let elevate = -(value - start);
-                        if (elevate != 0) {
-                            cameraControls.elevate(elevate, false)
-                            cameraControls.update()
-                            App.scene.enableRender()
-                            start = value
-                        }
-
-                    },
-                    onStart() {
-                        source._gravityIng = true;
-                        // cameraControls.enabled = false;
-
-                    },
-                    onComplete() {
-                        source._gravityIng = false;
-                        // cameraControls.enabled = true;
-                        source.isJumping = false; // 在动画完成后重置状态
-                        // 确保重力重新启用
-                        if (source._gravity) {
-                            source.gravity(true);
-                        }
-                    },
-                }
-            );
-            this.pathAnimation.play(0)
+        if (depth === -1) return; // 下方没有检测到地面，无法处理
+        let dis = depth - 1.50
+        if (Math.abs(dis) < 0.001) {
+            return;
         }
+        let g = 9.8
+        //落地时间计算 h=1/2gt^2
+        let time = Math.sqrt(2 * Math.abs(dis) / g)
+        //console.log("深度："+depth+"；位移："+dis+";时间"+time)
+        const cameraControls =  App.scene.controls
+        const animationProgress = { value: 0 };
+        const source = this;
+        let start = 0;
+
+        if (dis < 0.2) {
+            cameraControls.elevate(-dis, false)
+            cameraControls.update()
+            App.scene.enableRender()
+            return
+        }
+
+        if (this.pathAnimation) {
+            this.pathAnimation.kill()
+        }
+
+        this.pathAnimation = gsap.fromTo(
+            animationProgress,
+            {
+                value: 0,
+            },
+            {
+                value: time,
+                duration: time,//动画时间
+                overwrite: true,
+                paused: true,
+                ease: "linear",
+                onUpdateParams: [animationProgress],
+                onUpdate({ value }) {
+                    if (!this.isActive()) return;
+
+                    let time = value
+                    // 钳制累计下落距离，防止帧率低时 gsap 时间步过大导致超调穿模
+                    let fallDist = Math.min(1 / 2 * g * time * time, dis);
+                    let elevate = -(fallDist - start);
+                    if (elevate != 0) {
+                        cameraControls.elevate(elevate, false)
+                        cameraControls.update()
+                        App.scene.enableRender()
+                        start = fallDist
+                    }
+
+                },
+                onStart() {
+                    source._gravityIng = true;
+                    // cameraControls.enabled = false;
+
+                },
+                onComplete() {
+                    source._gravityIng = false;
+                    // cameraControls.enabled = true;
+                    source.isJumping = false; // 在动画完成后重置状态
+                    // 确保重力重新启用
+                    if (source._gravity) {
+                        source.gravity(true);
+                    }
+                },
+            }
+        );
+        this.pathAnimation.play(0)
     }
 
 
@@ -442,6 +440,7 @@ export class RoamOperation extends OperationBase {
         let deltaTime = event.deltaTime
         let code = event.originalEvent.code
         const speed = this.firstPersonSpeed
+        const frameMove = speed * deltaTime;
         // 检测是否对角线移动（两个方向同时按），对角线需要更大安全间距
         const isMovingFB = code === "KeyW" || code === "KeyS";
         const isMovingLR = code === "KeyA" || code === "KeyD";
@@ -450,7 +449,9 @@ export class RoamOperation extends OperationBase {
             : isMovingLR
             ? (this.keyDownEvents.get("KeyW")?.holding || this.keyDownEvents.get("KeyS")?.holding)
             : false;
-        const safeGap = isDiagonal ? 0.5 : 0.3;
+        const baseGap = isDiagonal ? 0.5 : 0.3;
+        // 安全间距至少为1帧移动距离，速度越快间距越大，防止高速穿透
+        const safeGap = Math.max(baseGap, frameMove * 1.2);
         switch (code) {
             case "KeyA": {
                 let move = speed * deltaTime;
@@ -483,14 +484,17 @@ export class RoamOperation extends OperationBase {
                     if (depth != -1) {
                         if (depth <= safeGap) {
                             if (this._gravity) {
-                                // 检查45°以上是否有空间（台阶检测）
-                                const stepDepth = App.scene.raycaster.getDepthByGPU(null, Math.PI / 4);
-                                if (stepDepth == -1 || stepDepth > safeGap) {
-                                    // 一次抬升一个台阶高度，重力会自动贴合地面
-                                    App.scene.controls.elevate(0.25, false);
+                                // 台阶检测：先抬升，再检查前方是否通畅
+                                App.scene.controls.elevate(0.25, false);
+                                App.scene.controls.update();
+                                const newDepth = App.scene.raycaster.getDepthByGPU(null, Math.PI / 2);
+                                if (newDepth == -1 || newDepth > safeGap) {
+                                    // 抬升后前方通畅 → 是台阶，移动前进
                                     App.scene.controls.forward(move, false);
                                     break;
                                 }
+                                // 抬升后前方仍被挡 → 是墙壁，撤销抬升
+                                App.scene.controls.elevate(-0.25, false);
                             }
                             return;
                         }

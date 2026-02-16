@@ -22,6 +22,11 @@ export class ThreeRaycaster {
 
 	}
 
+    /** 临时开关子树的 frustumCulled，避免爆炸着色器位移后包围盒导致误裁剪 */
+    private _setFrustumCulled(root: THREE.Object3D, value: boolean) {
+        root.traverse((child: THREE.Object3D) => { child.frustumCulled = value; });
+    }
+
     private ensureExplosionSynced() {
         for (const model of App.scene.mapModels.values()) {
             if (model && model.explosionDirty && model.syncExplosionCPU) {
@@ -161,7 +166,10 @@ export class ThreeRaycaster {
             App.scene.obj["isScene"]=true;
             App.scene.obj["overrideMaterial"]=MaterialData.pickMaterial;
             App.scene.obj["pickRender"]=true;
+            // 爆炸时GPU着色器位移了顶点，但包围盒还在原位，setViewOffset的极小视锥会误裁剪
+            this._setFrustumCulled(App.scene.obj, false);
             (App.scene.renderer as any) .render(   App.scene.obj,  App.scene.camera );
+            this._setFrustumCulled(App.scene.obj, true);
             App.scene.obj["pickRender"]=false;
             App.scene.obj["overrideMaterial"]=null
             App.scene.obj["isScene"]=false;
@@ -457,7 +465,9 @@ export class ThreeRaycaster {
         App.scene.renderer.setRenderTarget(  App.scene.pickingTexture );// 设置渲染结果的存储对象
         App.scene.obj["isScene"]=true;
         App.scene.obj["overrideMaterial"]=MaterialData.depthMaterial;
+        this._setFrustumCulled(App.scene.obj, false);
         (App.scene.renderer as any).render(   App.scene.obj,  camera );
+        this._setFrustumCulled(App.scene.obj, true);
         App.scene.obj["overrideMaterial"]=null
         App.scene.obj["isScene"]=false;
         const pixelBuffer = new Uint8Array( 4 );
