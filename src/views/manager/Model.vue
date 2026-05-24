@@ -3,25 +3,25 @@
     <!-- 加载 GLB 模型 - 独立行 -->
     <div class="glb-bar">
       <el-dropdown trigger="click" @command="downloadModel">
-        <span class="glb-button">加载示例glb</span>
+        <span class="glb-button">{{ t('model.loadExampleGlb') }}</span>
         <template #dropdown>
           <el-dropdown-menu>
-            <el-dropdown-item v-for="m in exampleModels" :key="m.name" :command="m">
-              {{ m.name }}
+            <el-dropdown-item v-for="m in exampleModels" :key="m.url" :command="m">
+              {{ t(m.labelKey) }}
             </el-dropdown-item>
           </el-dropdown-menu>
         </template>
       </el-dropdown>
       <span class="glb-bar-divider"></span>
       <label for="fileGLTF" class="glb-button">
-        加载本地GLB模型
+        {{ t('model.loadLocalGlb') }}
         <input id="fileGLTF" name="fileGLTF" type="file" accept=".glb" multiple style="display: none" @change="openGLTFClick" />
       </label>
       <span class="glb-bar-divider"></span>
-      <span class="glb-button" @click="loadExampleIFC">加载示例IFC</span>
+      <span class="glb-button" @click="loadExampleIFC">{{ t('model.loadExampleIfc') }}</span>
       <span class="glb-bar-divider"></span>
       <label for="fileIFC" class="glb-button">
-        加载本地IFC
+        {{ t('model.loadLocalIfc') }}
         <input id="fileIFC" name="fileIFC" type="file" accept=".ifc" style="display: none" @change="openIFCClick" />
       </label>
     </div>
@@ -36,6 +36,7 @@
 import Glayout from "../../components/Glayout.vue";
 import OpenTiles from '../../components/OpenTiles.vue';
 import {ref, onMounted, getCurrentInstance, onBeforeUnmount} from 'vue';
+import { useI18n } from 'vue-i18n';
 import { App } from "../../App";
 import { OpenTilesComponent, OpenTilesData } from "../../components/OpenTilesComponent";
 import { prefinedLayouts } from "../../components/predefined-layouts";
@@ -44,6 +45,8 @@ import { GlbLoaders } from "../../loaders/GlbLoaders";
 import { IFCLoader } from "web-ifc-three/IFCLoader";
 import { SaveFileLoaders } from "../../loaders/SaveFileLoaders";
 import { TilesLoaders } from "../../loaders/TilesLoaders";
+
+const { t } = useI18n();
 
 const GLayoutRoot = ref<null | HTMLElement>(null);
 const instance = getCurrentInstance();
@@ -75,16 +78,16 @@ const openGLTFClick = (event) => {
   srcElement.value = '';
 };
 
-// 示例模型列表
+// 示例模型列表（用 labelKey 关联 i18n 名称）
 const exampleModels = ref([
-  { name: '办公室', url: './models/examples/办公室.glb' },
-  { name: '别墅', url: './models/examples/别墅.glb' },
-  { name: '建工培训楼', url: './models/examples/建工培训楼.glb' },
-  { name: '十号楼', url: './models/examples/十号楼.glb' },
-  { name: 'test', url: './models/examples/test.glb' },
+  { labelKey: 'model.exampleNames.office', url: './models/examples/办公室.glb' },
+  { labelKey: 'model.exampleNames.villa', url: './models/examples/别墅.glb' },
+  { labelKey: 'model.exampleNames.training', url: './models/examples/建工培训楼.glb' },
+  { labelKey: 'model.exampleNames.tenth', url: './models/examples/十号楼.glb' },
+  { labelKey: 'model.exampleNames.test', url: './models/examples/test.glb' },
 ]);
 
-const downloadModel = (model: { name: string; url: string }) => {
+const downloadModel = (model: { labelKey: string; url: string }) => {
   GlbLoaders.gltfLoader(App.scene, encodeURI(model.url));
 };
 
@@ -95,7 +98,7 @@ const loadExampleIFC = async () => {
   ifcLoader.load(ifcUrl, (ifcModel) => {
     GlbLoaders.processScene(App.scene, ifcUrl, ifcModel);
   }, undefined, (error) => {
-    console.error('IFC加载失败:', error);
+    console.error(t('model.ifcLoadFailed') + ':', error);
   });
 };
 
@@ -110,7 +113,7 @@ const openIFCClick = async (event) => {
       GlbLoaders.processScene(App.scene, ifcUrl, ifcModel);
       URL.revokeObjectURL(ifcUrl);
     }, undefined, (error) => {
-      console.error('IFC加载失败:', error);
+      console.error(t('model.ifcLoadFailed') + ':', error);
     });
   }
   srcElement.value = '';

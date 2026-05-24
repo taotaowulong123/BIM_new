@@ -4,8 +4,18 @@ import {
     LayoutConfig,
     StackItemConfig,
 } from "golden-layout";
+import i18n from "../i18n";
 
-const miniRowConfig: LayoutConfig = {
+const t = (key: string) => (i18n.global.t(key) as string);
+
+// 组件类型 → i18n 标题 key 的映射，供运行时根据 locale 重写面板标题
+export const componentTitleKeyMap: Record<string, string> = {
+    ProjectViewComponent: "layout.filter",
+    AttributeView: "layout.info",
+    View3D: "layout.view3D",
+};
+
+const buildMiniRowConfig = (): LayoutConfig => ({
     root: {
         type: ItemType.row,
         content: [
@@ -16,7 +26,7 @@ const miniRowConfig: LayoutConfig = {
                 content: [
                     {
                         type: "component",
-                        title: "构件筛选",
+                        title: t("layout.filter"),
                         header: { show: "top", popout: false },
                         componentType: "ProjectViewComponent",
                         componentState: {  },
@@ -25,7 +35,7 @@ const miniRowConfig: LayoutConfig = {
                     },
                     {
                         type: "component",
-                        title: "构件信息",
+                        title: t("layout.info"),
                         header: { show: "top", popout: false },
                         componentType: "AttributeView",
                         componentState: {  },
@@ -35,15 +45,17 @@ const miniRowConfig: LayoutConfig = {
             },
             {
                 type: "component",
-                title: "模型展示",
+                title: t("layout.view3D"),
                 header: { show: false },  // 隐藏标题
                 componentType: "View3D",
                 componentState: {  },
             },
         ],
     },
-};
+});
 
 export const prefinedLayouts = {
-    miniRow: miniRowConfig,
+    get miniRow() {
+        return buildMiniRowConfig();
+    },
 }

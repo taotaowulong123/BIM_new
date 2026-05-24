@@ -2,9 +2,9 @@
   <div class="attributeView">
     <el-scrollbar>
         <div class="metrics-panel">
-          <div class="metrics-title">属性回填延迟</div>
+          <div class="metrics-title">{{ t('attribute.metrics.title') }}</div>
           <div class="metrics-badge" :class="metrics.cacheHit === null ? 'badge-none' : metrics.cacheHit ? 'badge-hit' : 'badge-miss'">
-            {{ metrics.cacheHit === null ? '--' : metrics.cacheHit ? 'Cache Hit' : 'Cache Miss' }}
+            {{ metrics.cacheHit === null ? t('attribute.metrics.none') : metrics.cacheHit ? t('attribute.metrics.cacheHit') : t('attribute.metrics.cacheMiss') }}
           </div>
           <table class="metrics-table">
             <tr>
@@ -34,11 +34,11 @@
           </table>
         </div>
         <el-collapse v-model="activeNames">
-          <el-collapse-item v-for="(item, index) in attributes" :title="item.name" :name="item.name">
+          <el-collapse-item v-for="item in localizedAttributes" :title="item.displayName" :name="item.name" :key="item.name">
             <table class="gridtable">
-              <tr v-for="(attribute) in item.attributes">
-                <td>{{ attribute.name }}</td>
-                <td>{{ attribute.value }}</td>
+              <tr v-for="(attribute, idx) in item.attributes" :key="idx">
+                <td>{{ translateField(attribute.name) }}</td>
+                <td>{{ translateValue(attribute.value) }}</td>
               </tr>
             </table>
           </el-collapse-item>
@@ -49,10 +49,14 @@
 
 <script setup lang="ts">
 import { ElementData } from '../data/ElementData';
-import { onMounted, ref, nextTick, getCurrentInstance } from 'vue';
+import { onMounted, ref, nextTick, getCurrentInstance, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { AttributeViewComponent } from './AttributeViewComponent';
 import { PropertyCacheService } from '../services/PropertyCacheService';
 import { MetricsViewComponent } from './MetricsViewComponent';
+import { translateGroup, translateField, translateValue } from '../i18n';
+
+const { t, locale } = useI18n();
 
 const attributes = ref([])
 const activeNames = ref([])
@@ -61,7 +65,7 @@ const metrics = MetricsViewComponent.metrics;
 // 协调缓存服务实例（LRU缓存 + 批量合并请求 + 视锥预取）
 const cacheService = PropertyCacheService.getInstance(20000);
 
-// 默认空结构
+// 默认空结构（使用键名稳定，显示名由 i18n 派生）
 const emptyAttributes = [
   {
     name: "基础数据",
@@ -79,6 +83,17 @@ const emptyAttributes = [
     ]
   }
 ];
+
+// 按当前语言派生显示分组名（原始 name 用于 collapse 的 key 稳定性）
+const localizedAttributes = computed(() => {
+  // 依赖 locale 触发重算，让字段/值随语言切换刷新
+  void locale.value;
+  return attributes.value.map((g: any) => ({
+    name: g.name,
+    displayName: translateGroup(g.name),
+    attributes: g.attributes
+  }));
+});
 
 onMounted(() => {
   AttributeViewComponent.showElementData = showElementData;

@@ -4,12 +4,14 @@ import router from './router/index';
 import ElementPlus from 'element-plus';
 import 'element-plus/dist/index.css';
 import zhCn from 'element-plus/es/locale/lang/zh-cn';
+import enLocale from 'element-plus/es/locale/lang/en';
 import emitter from '../src/utils/EventBus.js';
 import request from "../src/utils/request";
 import * as echarts from 'echarts';
 import axios from "axios";
 import '@fortawesome/fontawesome-free/css/all.css'
 import '@fortawesome/fontawesome-free/js/all.js'
+import i18n, { getLocale } from './i18n'
 
 
 const app = createApp(App);
@@ -28,8 +30,10 @@ axios.get('/config.json').then((res) => {
 app.config.globalProperties.$baseEventBus = emitter;
 app.config.globalProperties.$baseUrl = import.meta.env.VUE_APP_BASEURL;
 
-// 使用 ElementPlus 插件
-app.use(ElementPlus, { size: 'small', locale: zhCn });
+// 使用 ElementPlus 插件（locale 跟随当前 i18n 语言）
+const elementLocale = getLocale() === 'en' ? enLocale : zhCn;
+app.use(ElementPlus, { size: 'small', locale: elementLocale });
+app.use(i18n);
 app.use(router);
 
 // 挂载应用

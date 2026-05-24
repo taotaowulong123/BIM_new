@@ -33,6 +33,7 @@
     "three-addons": "^1.2.0",
     "three-text2d": "^0.6.0",
     "vue": "^3.4.37",
+    "vue-i18n": "^9.14.5",
     "vue-router": "^4.4.3",
     "web-ifc": "^0.0.39",
     "web-ifc-three": "^0.0.126"
@@ -77,7 +78,9 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ]
     },

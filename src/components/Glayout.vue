@@ -24,7 +24,9 @@ import {
     defineAsyncComponent,
     nextTick,
     getCurrentInstance,
+    watch,
 } from "vue";
+import { useI18n } from "vue-i18n";
 import {
     ComponentContainer,
     Json,
@@ -40,8 +42,11 @@ ComponentItem,
 } from "golden-layout";
 import GlComponent from "./GlComponent.vue";
 import { GlComponentData } from "./Components";
+import { componentTitleKeyMap } from "./predefined-layouts";
 import { App } from "../App";
 const modules=import.meta.glob("./**.vue");
+
+const { t, locale } = useI18n();
 /*******************
  * Prop
  *******************/
@@ -315,6 +320,21 @@ onMounted(() => {
     );
 
     GLayout.beforeVirtualRectingEvent = handleBeforeVirtualRectingEvent;
+
+    // 切换语言时同步刷新所有面板标题
+    watch(locale, () => {
+        for (const [container, info] of MapComponents.entries()) {
+            const cfg = (container as any).componentItem?.toConfig?.()
+                ?? (container as any).componentItem;
+            const type = cfg?.componentType ?? (container as any).componentType;
+            const key = componentTitleKeyMap[type as string];
+            if (key) {
+                try {
+                    (container as any).setTitle?.(t(key));
+                } catch { /* no-op */ }
+            }
+        }
+    });
 });
 
 /*******************

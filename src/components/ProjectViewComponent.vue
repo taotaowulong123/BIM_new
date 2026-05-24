@@ -3,7 +3,7 @@
           <el-tree-v2
                ref="modelTree"
               :height="treeHeight"
-              :data=ProjectViewComponent.ModelData.value
+              :data="localizedModelData"
               :props="defaultProps"
               @node-click="handleNodeClick"
               @check-change="onCheck"
@@ -17,8 +17,12 @@
 
 <script lang="ts" setup>
 import { App } from "../App";
-import {onMounted, onBeforeUnmount, ref} from "vue";
-import { ProjectViewComponent,Tree } from "./ProjectViewComponent";
+import { onMounted, onBeforeUnmount, ref, computed } from "vue";
+import { useI18n } from "vue-i18n";
+import { ProjectViewComponent, Tree } from "./ProjectViewComponent";
+import { translateCategory } from "../i18n";
+
+const { t, locale } = useI18n();
 
 const defaultProps = {
     children: "children",
@@ -27,6 +31,22 @@ const defaultProps = {
 const treeHeight=ref(400)
 const modelTree = ref();
 let resizeObserver: ResizeObserver | null = null;
+
+// 在树渲染时动态把节点 label 替换为本地化文案，原 label 留作回退
+const localizeTree = (nodes: Tree[]): any[] => {
+  if (!nodes) return [];
+  return nodes.map(n => ({
+    ...n,
+    label: translateCategory(n.label),
+    children: n.children ? localizeTree(n.children) : n.children,
+  }));
+};
+
+const localizedModelData = computed(() => {
+  // 依赖 locale 以触发重算
+  void locale.value;
+  return localizeTree(ProjectViewComponent.ModelData.value);
+});
 
 onMounted(() => {
   const el = document.getElementById('treeData');
@@ -80,7 +100,7 @@ const onCheck = (data: Tree, checked: boolean) => {
 const handleNodeClick = (data: Tree) => {
   if (data.children == null || data.children.length == 0) {
 
-   
+
   }
 };
 
