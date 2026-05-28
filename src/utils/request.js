@@ -11,9 +11,12 @@ const init = (baseURL) => {
 
     // 请求拦截器
     axiosInstance.interceptors.request.use(config => {
-        config.headers['Content-Type'] = 'application/json;charset=utf-8';
+        // FormData 请求不覆盖 Content-Type，让浏览器自动设置 boundary
+        if (!(config.data instanceof FormData)) {
+            config.headers['Content-Type'] = 'application/json;charset=utf-8';
+        }
         let user = JSON.parse(localStorage.getItem("honey-user") || '{}');
-        config.headers['token'] = user.token;  // 设置请求头
+        config.headers['token'] = user.token;
 
         return config;
     }, error => {
@@ -32,7 +35,11 @@ const init = (baseURL) => {
             }
 
             if (res.code === '401') {
-                window.location.href = '/login';  // 跳转到登录页面
+                // 开发/演示环境不要因为监测数据接口未登录而整页跳到 /login，
+                // 否则 hash 路由会变成 /login#/xxx，表现为页面自动跳回。
+                if (!import.meta.env.DEV && window.location.hash !== '#/login') {
+                    window.location.hash = '#/login';
+                }
             }
 
             return res;

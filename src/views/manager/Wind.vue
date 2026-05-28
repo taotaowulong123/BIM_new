@@ -221,8 +221,10 @@ const option1 = ref({
       },
       itemStyle: {
         color: '#00f6ff',
-        opacity: 0,
-        emphasis: {
+        opacity: 0
+      },
+      emphasis: {
+        itemStyle: {
           opacity: 1,
           color: '#ffe600',
           borderColor: '#ffffff',
@@ -376,8 +378,10 @@ const option2 = ref({
       },
       itemStyle: {
         color: '#00c6ff',
-        opacity: 0,
-        emphasis: {
+        opacity: 0
+      },
+      emphasis: {
+        itemStyle: {
           opacity: 1,
           color: '#00ffb0',
           borderColor: '#ffffff',

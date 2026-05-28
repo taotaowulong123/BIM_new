@@ -30,7 +30,8 @@ export default {
   layout: {
     filter: 'Component Filter',
     info: 'Component Properties',
-    view3D: '3D Model'
+    view3D: '3D Model',
+    task: 'Inspection Tasks'
   },
   model: {
     loadExampleGlb: 'Load Example GLB',

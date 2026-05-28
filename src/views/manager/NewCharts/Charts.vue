@@ -509,7 +509,7 @@ function getDataByDate(date) {
 
   // 请求第四个图表数据（条形图，对应 option3 和 Chart3）
   proxy.$request.axiosInstance.get(`/charts4?date=${formattedDate}`).then((res) => {
-    const barData = res.data
+    const barData = Array.isArray(res.data) ? res.data : []
     const seriesData = Array.from({ length: 24 }, (_, i) => {
       const dataItem = barData.find((item) => item.line === i)
       return dataItem ? dataItem.value : 0

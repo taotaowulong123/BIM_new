@@ -12,6 +12,7 @@ const t = (key: string) => (i18n.global.t(key) as string);
 export const componentTitleKeyMap: Record<string, string> = {
     ProjectViewComponent: "layout.filter",
     AttributeView: "layout.info",
+    TaskPanel: "layout.task",
     View3D: "layout.view3D",
 };
 
@@ -38,6 +39,14 @@ const buildMiniRowConfig = (): LayoutConfig => ({
                         title: t("layout.info"),
                         header: { show: "top", popout: false },
                         componentType: "AttributeView",
+                        componentState: {  },
+                        isClosable: false
+                    },
+                    {
+                        type: "component",
+                        title: "检测任务",
+                        header: { show: "top", popout: false },
+                        componentType: "TaskPanel",
                         componentState: {  },
                         isClosable: false
                     }

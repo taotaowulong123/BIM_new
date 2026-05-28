@@ -35,7 +35,7 @@
 <script setup lang="ts">
 import Glayout from "../../components/Glayout.vue";
 import OpenTiles from '../../components/OpenTiles.vue';
-import {ref, onMounted, getCurrentInstance, onBeforeUnmount} from 'vue';
+import {ref, onMounted, getCurrentInstance, onBeforeUnmount, onActivated, nextTick} from 'vue';
 import { useI18n } from 'vue-i18n';
 import { App } from "../../App";
 import { OpenTilesComponent, OpenTilesData } from "../../components/OpenTilesComponent";
@@ -51,10 +51,14 @@ const { t } = useI18n();
 const GLayoutRoot = ref<null | HTMLElement>(null);
 const instance = getCurrentInstance();
 const isCollapse = ref(false);
+let onFsChange: (() => void) | null = null;
+
+defineOptions({ name: 'Model' });
+
 onMounted(async () => {
   await (GLayoutRoot.value as any).loadGLLayout(prefinedLayouts.miniRow);
   const panel = document.getElementById('viewPanel')!
-  const onFsChange = () => {
+  onFsChange = () => {
     if (document.fullscreenElement === panel) {
       panel.classList.add('is-fullscreen')
     } else {
@@ -63,7 +67,19 @@ onMounted(async () => {
   }
   document.addEventListener('fullscreenchange', onFsChange)
   onFsChange() // 初始检查一次
-  onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFsChange))
+});
+
+onActivated(async () => {
+  await nextTick();
+  onFsChange?.();
+  window.dispatchEvent(new Event('resize'));
+});
+
+onBeforeUnmount(() => {
+  if (onFsChange) {
+    document.removeEventListener('fullscreenchange', onFsChange);
+    onFsChange = null;
+  }
 });
 const openTiles = ref<OpenTilesData>();
 OpenTilesComponent.OpenTiles=openTiles;

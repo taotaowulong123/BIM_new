@@ -1,6 +1,87 @@
 <template>
   <div class="attributeView">
     <el-scrollbar>
+        <!-- 构件基本信息 + 状态徽章 -->
+        <div class="status-panel" v-if="componentInfo.guid">
+          <div class="status-row">
+            <span class="status-badge" :class="'status-' + componentInfo.status">
+              {{ statusLabel(componentInfo.status) }}
+            </span>
+            <span class="risk-badge" :class="'risk-' + componentInfo.riskLevel" v-if="componentInfo.riskLevel && componentInfo.riskLevel !== 'none'">
+              {{ riskLabel(componentInfo.riskLevel) }}
+            </span>
+          </div>
+          <table class="info-table">
+            <tr v-if="componentInfo.name">
+              <td class="info-label">名称</td>
+              <td class="info-value">{{ componentInfo.name }}</td>
+            </tr>
+            <tr v-if="componentInfo.category">
+              <td class="info-label">类型</td>
+              <td class="info-value">{{ componentInfo.category }}</td>
+            </tr>
+            <tr v-if="componentInfo.level">
+              <td class="info-label">楼层</td>
+              <td class="info-value">{{ componentInfo.level }}</td>
+            </tr>
+          </table>
+          <button class="create-task-btn" @click="taskDialog.visible = true">+ 创建检测任务</button>
+
+          <!-- 最近检测结果 -->
+          <div class="last-result" v-if="componentInfo.latestResult">
+            <div class="last-result-title">最近检测结果</div>
+            <div class="last-result-time" v-if="componentInfo.latestInspectionTime">{{ componentInfo.latestInspectionTime }}</div>
+            <div class="last-result-desc">{{ componentInfo.latestResultText }}</div>
+            <div class="last-result-imgs" v-if="componentInfo.latestMediaUrls.length">
+              <img v-for="url in componentInfo.latestMediaUrls" :key="url" :src="url" class="result-thumb" @click="previewImg = url" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 图片预览 -->
+        <div class="img-preview-mask" v-if="previewImg" @click="previewImg = null">
+          <img :src="previewImg" class="img-preview-full" />
+        </div>
+
+        <!-- 创建检测任务弹窗 -->
+        <div class="task-dialog-mask" v-if="taskDialog.visible" @click.self="taskDialog.visible = false">
+          <div class="task-dialog">
+            <div class="task-dialog-title">创建检测任务</div>
+            <div class="task-dialog-body">
+              <div class="task-field">
+                <label>任务名称</label>
+                <input v-model="taskDialog.title" placeholder="如：3楼外墙裂缝检测" />
+              </div>
+              <div class="task-field">
+                <label>检测内容</label>
+                <div class="check-types">
+                  <label v-for="t in inspectTypeOptions" :key="t" class="check-type-item">
+                    <input type="checkbox" :value="t" v-model="taskDialog.inspectTypes" />
+                    {{ t }}
+                  </label>
+                </div>
+              </div>
+              <div class="task-field">
+                <label>负责人</label>
+                <input v-model="taskDialog.assignee" placeholder="负责人姓名" />
+              </div>
+              <div class="task-field">
+                <label>设备类型</label>
+                <select v-model="taskDialog.deviceType">
+                  <option value="phone">手机</option>
+                  <option value="MR">MR设备</option>
+                  <option value="robot">机器人</option>
+                  <option value="drone">无人机</option>
+                </select>
+              </div>
+            </div>
+            <div class="task-dialog-footer">
+              <button class="btn-cancel" @click="taskDialog.visible = false">取消</button>
+              <button class="btn-confirm" @click="submitTask">确认创建</button>
+            </div>
+          </div>
+        </div>
+
         <div class="metrics-panel">
           <div class="metrics-title">{{ t('attribute.metrics.title') }}</div>
           <div class="metrics-badge" :class="metrics.cacheHit === null ? 'badge-none' : metrics.cacheHit ? 'badge-hit' : 'badge-miss'">
@@ -55,12 +136,77 @@ import { AttributeViewComponent } from './AttributeViewComponent';
 import { PropertyCacheService } from '../services/PropertyCacheService';
 import { MetricsViewComponent } from './MetricsViewComponent';
 import { translateGroup, translateField, translateValue } from '../i18n';
+import request from '../utils/request';
 
 const { t, locale } = useI18n();
 
 const attributes = ref([])
 const activeNames = ref([])
 const metrics = MetricsViewComponent.metrics;
+
+// 构件基本信息（来自 /api/component/{guid}）
+const componentInfo = ref({
+  guid: '',
+  name: '',
+  category: '',
+  level: '',
+  status: 'normal',
+  riskLevel: 'none',
+  latestResult: '',
+  latestResultText: '',
+  latestMediaUrls: [] as string[],
+  latestInspectionTime: ''
+})
+
+const inspectTypeOptions = ['检查裂缝', '检查渗漏', '检查锈蚀', '检查设备故障', '拍摄照片', '复查历史缺陷']
+
+const previewImg = ref<string | null>(null)
+
+const taskDialog = ref({
+  visible: false,
+  title: '',
+  inspectTypes: [],
+  assignee: '',
+  deviceType: 'phone'
+})
+
+const submitTask = async () => {
+  if (!taskDialog.value.title) { alert('请填写任务名称'); return; }
+  if (!taskDialog.value.inspectTypes.length) { alert('请选择至少一项检测内容'); return; }
+  try {
+    await request.axiosInstance.post('/api/task', {
+      title: taskDialog.value.title,
+      targetGuids: JSON.stringify([componentInfo.value.guid]),
+      inspectTypes: JSON.stringify(taskDialog.value.inspectTypes),
+      assignee: taskDialog.value.assignee,
+      deviceType: taskDialog.value.deviceType,
+      source: 'manual'
+    });
+    taskDialog.value.visible = false;
+    taskDialog.value.title = '';
+    taskDialog.value.inspectTypes = [];
+    taskDialog.value.assignee = '';
+    alert('任务创建成功');
+  } catch (e) {
+    console.error('创建任务失败:', e);
+    alert('创建失败，请检查后端是否启动');
+  }
+};
+
+// 状态文案映射
+const statusLabel = (s: string) => ({
+  normal:   '正常',
+  pending:  '待检测',
+  abnormal: '异常',
+  repaired: '已修复'
+}[s] || s);
+
+const riskLabel = (r: string) => ({
+  none:   '',
+  low:    '低风险',
+  medium: '中风险',
+  high:   '高风险'
+}[r] || r);
 
 // 协调缓存服务实例（LRU缓存 + 批量合并请求 + 视锥预取）
 const cacheService = PropertyCacheService.getInstance(20000);
@@ -128,6 +274,20 @@ const fetchProperty = async (element: ElementData): Promise<any> => {
     console.warn('协调缓存查询失败:', e);
     return null;
   }
+};
+
+/**
+ * 获取构件统一信息（属性 + 状态），用于顶部信息面板
+ * 与缓存查询并行，不阻塞属性显示
+ */
+const fetchComponentInfo = async (guid: string) => {
+  try {
+    const res = await request.axiosInstance.get(`/api/component/${encodeURIComponent(guid)}`);
+    if (res.code === '200' && res.data) return res.data;
+  } catch (e) {
+    console.warn('构件统一信息查询失败:', e);
+  }
+  return null;
 };
 
 /**
@@ -207,6 +367,8 @@ const showElementData = async (element: ElementData | null, pickTime?: number) =
     m.tAttr = '--';
     m.deltaT = '--';
     m.cacheHit = null;
+    // 清空状态面板
+    componentInfo.value = { guid: '', name: '', category: '', level: '', status: 'normal', riskLevel: 'none' };
     return;
   }
 
@@ -224,6 +386,50 @@ const showElementData = async (element: ElementData | null, pickTime?: number) =
     const result = buildAttributesFromUserData(element);
     attributes.value = result.datas;
     updateNames(result.names);
+  }
+
+  const guid = element.useData?.UniqueId || element.uuid;
+
+  // 状态信息独立请求，不阻塞属性渲染
+  if (guid) {
+    fetchComponentInfo(guid).then(info => {
+      if (info) {
+        const raw = info.statusInfo?.latestResult || '';
+        // 解析 latest_result 格式："描述文字 [附件:["url1","url2"]]"
+        let text = raw;
+        let mediaUrls: string[] = [];
+        const attachMatch = raw.match(/\[附件:(.*)\]$/);
+        if (attachMatch) {
+          text = raw.replace(/\s*\[附件:.*\]$/, '');
+          try { mediaUrls = JSON.parse(attachMatch[1]); } catch {}
+        }
+        componentInfo.value = {
+          guid: info.guid || guid,
+          name: info.name || element.useData?.name || '',
+          category: info.category || '',
+          level: info.level || '',
+          status: info.statusInfo?.status || 'normal',
+          riskLevel: info.statusInfo?.riskLevel || 'none',
+          latestResult: raw,
+          latestResultText: text,
+          latestMediaUrls: mediaUrls,
+          latestInspectionTime: info.statusInfo?.latestInspectionTime || ''
+        };
+      } else {
+        componentInfo.value = {
+          guid,
+          name: element.useData?.name || '',
+          category: '',
+          level: '',
+          status: 'normal',
+          riskLevel: 'none',
+          latestResult: '',
+          latestResultText: '',
+          latestMediaUrls: [],
+          latestInspectionTime: ''
+        };
+      }
+    });
   }
 
   // --- T_req: 缓存查询 / 网络请求时间 ---
@@ -427,5 +633,221 @@ const showElementData = async (element: ElementData | null, pickTime?: number) =
   font-size: 13px;
   text-shadow: 0 0 4px rgba(0, 234, 255, 0.5);
 }
+
+/* 顶部构件状态面板 */
+.status-panel {
+  background: rgba(0, 15, 35, 0.95);
+  border: 1px solid #00eaff;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 6px;
+  box-shadow: 0 0 12px rgba(0, 234, 255, 0.3);
+  backdrop-filter: blur(8px);
+}
+
+.status-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.status-badge,
+.risk-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 10px;
+  letter-spacing: 0.5px;
+}
+
+.status-normal   { background: rgba(0, 255, 136, 0.18); color: #00ff88; border: 1px solid #00ff88; }
+.status-pending  { background: rgba(255, 200, 0, 0.18); color: #ffc800; border: 1px solid #ffc800; }
+.status-abnormal { background: rgba(255, 60, 60, 0.18); color: #ff5050; border: 1px solid #ff5050; }
+.status-repaired { background: rgba(0, 200, 255, 0.18); color: #00c8ff; border: 1px solid #00c8ff; }
+
+.risk-low    { background: rgba(255, 200, 0, 0.18); color: #ffc800; border: 1px solid #ffc800; }
+.risk-medium { background: rgba(255, 140, 0, 0.18); color: #ff8c00; border: 1px solid #ff8c00; }
+.risk-high   { background: rgba(255, 30, 30, 0.18); color: #ff1e1e; border: 1px solid #ff1e1e; }
+
+.info-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-family: 'Consolas', 'Monaco', monospace;
+}
+
+.info-table td {
+  padding: 2px 6px;
+  border: none;
+}
+
+.info-label {
+  color: #88ccee;
+  text-align: left;
+  width: 40%;
+}
+
+.info-value {
+  color: #ffffff;
+  text-align: right;
+  font-weight: bold;
+  word-break: break-all;
+}
+
+.create-task-btn {
+  width: 100%;
+  margin-top: 10px;
+  padding: 6px 0;
+  background: rgba(0, 128, 255, 0.2);
+  color: #00eaff;
+  border: 1px solid #00eaff;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.create-task-btn:hover { background: rgba(0, 128, 255, 0.4); }
+
+.last-result {
+  margin-top: 10px;
+  padding: 8px;
+  background: rgba(0,20,50,0.5);
+  border: 1px solid rgba(0,207,255,0.25);
+  border-radius: 6px;
+}
+.last-result-title {
+  color: #00eaff;
+  font-size: 11px;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+.last-result-time {
+  color: #667;
+  font-size: 10px;
+  margin-bottom: 4px;
+}
+.last-result-desc {
+  color: #cceeff;
+  font-size: 11px;
+  margin-bottom: 6px;
+  word-break: break-all;
+}
+.last-result-imgs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.result-thumb {
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid rgba(0,207,255,0.3);
+  cursor: pointer;
+}
+.img-preview-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-out;
+}
+.img-preview-full {
+  max-width: 90vw;
+  max-height: 90vh;
+  border-radius: 6px;
+}
+
+.task-dialog-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.task-dialog {
+  background: #001a33;
+  border: 1px solid #00eaff;
+  border-radius: 10px;
+  padding: 20px;
+  width: 340px;
+  box-shadow: 0 0 24px rgba(0,234,255,0.3);
+}
+
+.task-dialog-title {
+  color: #00eaff;
+  font-size: 14px;
+  font-weight: bold;
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+.task-field {
+  margin-bottom: 12px;
+}
+.task-field label {
+  display: block;
+  color: #88ccee;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.task-field input, .task-field select {
+  width: 100%;
+  background: rgba(0,30,60,0.8);
+  border: 1px solid #00cfff;
+  border-radius: 4px;
+  color: #fff;
+  padding: 5px 8px;
+  font-size: 12px;
+  box-sizing: border-box;
+}
+
+.check-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.check-type-item {
+  color: #cceeff;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.task-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+.btn-cancel {
+  padding: 5px 16px;
+  background: transparent;
+  border: 1px solid #555;
+  color: #888;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.btn-confirm {
+  padding: 5px 16px;
+  background: rgba(0,128,255,0.3);
+  border: 1px solid #00eaff;
+  color: #00eaff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.btn-confirm:hover { background: rgba(0,128,255,0.5); }
 
 </style>

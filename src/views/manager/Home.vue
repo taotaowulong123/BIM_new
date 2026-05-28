@@ -49,6 +49,37 @@
           <div class="diff">+2 本日</div>
         </div>
       </div>
+
+      <!-- 构件健康状态 -->
+      <div class="neon-title" style="margin-top:16px">构件健康状态</div>
+      <div class="stat-card">
+        <i class="fas fa-cubes stat-icon"></i>
+        <div class="stat-text">
+          <div class="label">构件总数</div>
+          <div class="value">{{ componentStats.total }}</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <i class="fas fa-check-circle stat-icon" style="color:#00ff88"></i>
+        <div class="stat-text">
+          <div class="label">正常</div>
+          <div class="value" style="color:#00ff88">{{ componentStats.normal }}</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <i class="fas fa-exclamation-triangle stat-icon" style="color:#ff4444"></i>
+        <div class="stat-text">
+          <div class="label">异常</div>
+          <div class="value" style="color:#ff4444">{{ componentStats.abnormal }}</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <i class="fas fa-clock stat-icon" style="color:#ffaa00"></i>
+        <div class="stat-text">
+          <div class="label">待检测</div>
+          <div class="value" style="color:#ffaa00">{{ componentStats.pending }}</div>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -62,7 +93,7 @@ import guangzhou from '@/assets/guangzhou.json'
 export default {
   data() {
     return {
-      chartReady: false,      // 图表初始化完成标志
+      chartReady: false,
       yesterdayTotalData: 0,
       totalData: 0,
       difference: 0,
@@ -71,14 +102,16 @@ export default {
       points: [
         { name: '华南理工大学五山校区', value: [113.351807, 23.157889], itemStyle: { color: '#00EEFF' } }
       ],
+      componentStats: { total: 0, normal: 0, abnormal: 0, pending: 0 }
     }
   },
   mounted() {
     this.initCharts()
     this.updateData()
+    this.loadComponentStats()
     this.timer = setInterval(this.updateData, 60000)
   },
-  beforeDestroy() {
+  beforeUnmount() {
     clearInterval(this.timer)
   },
   methods: {
@@ -94,6 +127,11 @@ export default {
         }
         this.totalData = count
         this.difference = count - this.yesterdayTotalData
+      })
+    },
+    loadComponentStats() {
+      this.$request.axiosInstance.get('/api/component/stats').then(res => {
+        if (res.code === '200') this.componentStats = res.data
       })
     },
     returnToNationalMap() {
@@ -214,6 +252,23 @@ export default {
   padding: 2rem;
   box-sizing: border-box;
   margin-top: 3rem;
+  max-height: calc(100vh - 7rem);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding-right: 1.5rem;
+}
+
+.stats-container::-webkit-scrollbar {
+  width: 6px;
+}
+
+.stats-container::-webkit-scrollbar-thumb {
+  background: rgba(0, 234, 255, 0.45);
+  border-radius: 999px;
+}
+
+.stats-container::-webkit-scrollbar-track {
+  background: rgba(0, 234, 255, 0.08);
 }
 
 /* 霓虹通用标题 */

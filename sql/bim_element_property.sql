@@ -1,5 +1,7 @@
--- BIM 构件属性表
-CREATE TABLE IF NOT EXISTS `bim_element_property` (
+-- BIM 构件属性表（放在独立的 bim_data 库，与 honey2024 业务库分离）
+CREATE DATABASE IF NOT EXISTS `bim_data` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `bim_data`.`bim_element_property` (
     `id` INT NOT NULL AUTO_INCREMENT,
     `model_id` VARCHAR(100) NOT NULL COMMENT '模型标识，区分不同GLB模型',
     `element_id` INT NOT NULL COMMENT 'Revit ElementID',

@@ -16,12 +16,16 @@ import i18n, { getLocale } from './i18n'
 
 const app = createApp(App);
 
+const defaultServerUrl = 'http://127.0.0.1:9091';
+request.init(defaultServerUrl);
+app.config.globalProperties.$request = request;
+
 // 获取配置文件中的 serverUrl
 axios.get('/config.json').then((res) => {
     app.config.globalProperties.$config = res.data;
 
     // 使用配置中的 serverUrl 初始化请求实例
-    const serverUrl = app.config.globalProperties.$config?.serverUrl || 'http://127.0.0.1:9091';
+    const serverUrl = app.config.globalProperties.$config?.serverUrl || defaultServerUrl;
     request.init(serverUrl);  // 初始化请求
     app.config.globalProperties.$request = request;  // 确保此处挂载到全局属性
 });

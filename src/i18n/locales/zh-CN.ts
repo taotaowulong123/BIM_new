@@ -30,7 +30,8 @@ export default {
   layout: {
     filter: '构件筛选',
     info: '构件信息',
-    view3D: '模型展示'
+    view3D: '模型展示',
+    task: '检测任务'
   },
   model: {
     loadExampleGlb: '加载示例glb',

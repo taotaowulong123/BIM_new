@@ -616,7 +616,7 @@ export default {
       const year = this.year;
 
       this.$request.axiosInstance.get(`/getMonthlyMinMaxData?year=${year}`).then(res => {
-        const data = res.data;
+        const data = res.data && typeof res.data === 'object' ? res.data : {};
 
         // 构建 x 轴数据和折线图数据
         const months = Array.from({ length: 12 }, (_, i) => (i + 1).toString().padStart(2, '0'));
@@ -640,7 +640,7 @@ export default {
           });
 
       this.$request.axiosInstance.get(`/getMonthlyMinMaxData2?year=${year}`).then(res => {
-        const data = res.data;
+        const data = res.data && typeof res.data === 'object' ? res.data : {};
 
         // 构建 x 轴数据和折线图数据
         const months = Array.from({ length: 12 }, (_, i) => (i + 1).toString().padStart(2, '0'));
@@ -664,12 +664,13 @@ export default {
           });
 
       this.$request.axiosInstance.get(`/getMonthlyMinMaxData3?year=${year}`).then(res => {
-        const timePoints = res.data.map(item => {
+        const data = Array.isArray(res.data) ? res.data : [];
+        const timePoints = data.map(item => {
           return item.date;
         }).sort((a, b) => new Date(a) - new Date(b));
 
         this.option3.series[0].data = timePoints.map(day => {
-          const dataItem = res.data.find(item => item.date === day);
+          const dataItem = data.find(item => item.date === day);
           return {
             name: day, // 横坐标对应的日期
             value: dataItem ? dataItem.value : 0 // 如果找不到对应的数据，将值设为0或其他默认值
@@ -706,12 +707,13 @@ export default {
           });
 
       this.$request.axiosInstance.get(`/getMonthlyMinMaxData4?year=${year}`).then(res => {
-        const timePoints = res.data.map(item => {
+        const data = Array.isArray(res.data) ? res.data : [];
+        const timePoints = data.map(item => {
           return item.date;
         }).sort((a, b) => new Date(a) - new Date(b));
 
         this.option4.series[0].data = timePoints.map(day => {
-          const dataItem = res.data.find(item => item.date === day);
+          const dataItem = data.find(item => item.date === day);
           return {
             name: day, // 横坐标对应的日期
             value: dataItem ? dataItem.value : 0 // 如果找不到对应的数据，将值设为0或其他默认值

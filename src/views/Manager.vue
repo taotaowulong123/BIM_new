@@ -4,16 +4,38 @@
       <header class="header-nav">
         <!-- 左侧导航 -->
         <div class="nav-left">
-          <router-link to="/model" class="nav-item" active-class="active">{{ t('header.nav.screen') }}</router-link>
-          <router-link
-              :to="'/NewCharts/charts'"
-              class="nav-item"
-              :class="{ active: $route.path.startsWith('/NewCharts') }"
+          <button
+              type="button"
+              class="nav-item nav-button"
+              :class="{ active: route.path === '/model' }"
+              @click.stop="navigateTo('Model')"
+          >
+            {{ t('header.nav.screen') }}
+          </button>
+          <button
+              type="button"
+              class="nav-item nav-button"
+              :class="{ active: route.path.startsWith('/NewCharts') }"
+              @click.stop="navigateTo('realDate')"
           >
             {{ t('header.nav.weatherCharts') }}
-          </router-link>
-          <router-link to="/wind" class="nav-item" active-class="active">{{ t('header.nav.wind') }}</router-link>
-          <router-link to="/home" class="nav-item" active-class="active">{{ t('header.nav.system') }}</router-link>
+          </button>
+          <button
+              type="button"
+              class="nav-item nav-button"
+              :class="{ active: route.path === '/wind' }"
+              @click.stop="navigateTo('Wind')"
+          >
+            {{ t('header.nav.wind') }}
+          </button>
+          <button
+              type="button"
+              class="nav-item nav-button"
+              :class="{ active: route.path === '/home' }"
+              @click.stop="navigateTo('Home')"
+          >
+            {{ t('header.nav.system') }}
+          </button>
           <!-- <router-link to="/point-cloud" class="nav-item" active-class="active">点云</router-link> -->
           <span class="nav-item" style="cursor: not-allowed; opacity: 0.5;">{{ t('header.nav.pointCloud') }}</span>
         </div>
@@ -27,13 +49,14 @@
 
         <!-- 右侧导航 -->
         <div class="nav-right">
-          <router-link
-              to="/model"
-              class="nav-item"
-              :class="{ active: ['/model', '/NewCharts/charts', '/NewCharts/charts1', '/NewCharts/charts2', '/wind', '/home', 'point-cloud'].includes($route.path) }"
+          <button
+              type="button"
+              class="nav-item nav-button"
+              :class="{ active: route.path === '/model' }"
+              @click.stop="navigateTo('Model')"
           >
             {{ t('header.nav.home') }}
-          </router-link>
+          </button>
           <span class="nav-item">{{ t('header.nav.admin') }}</span>
           <!-- 语言切换 -->
           <el-dropdown trigger="click" @command="onLocaleChange" class="locale-dropdown" popper-class="locale-popper">
@@ -51,7 +74,12 @@
       </header>
 
       <el-main class="main-content">
-        <router-view />
+        <router-view v-slot="{ Component, route: viewRoute }">
+          <keep-alive>
+            <component v-if="viewRoute.meta.keepAlive" :is="Component" />
+          </keep-alive>
+          <component v-if="!viewRoute.meta.keepAlive" :is="Component" />
+        </router-view>
       </el-main>
   </div>
   </el-config-provider>
@@ -59,6 +87,7 @@
 
 <script setup>
 import { onMounted, ref, computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElConfigProvider } from 'element-plus'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
@@ -66,8 +95,16 @@ import enLocale from 'element-plus/es/locale/lang/en'
 import { setLocale } from '../i18n'
 
 const { t, locale } = useI18n()
+const route = useRoute()
+const router = useRouter()
 const currentLocale = computed(() => locale.value)
 const elementLocale = computed(() => (locale.value === 'en' ? enLocale : zhCn))
+
+const navigateTo = (name) => {
+  if (route.name !== name) {
+    router.push({ name })
+  }
+}
 
 const onLocaleChange = (lang) => {
   setLocale(lang)
@@ -114,9 +151,10 @@ onMounted(() => {
   left: 0;
   right: 0;
   height: 70px;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: 20px;
   align-items: center;
-  justify-content: space-between;
   padding: 0 20px;
   background-color: rgba(0, 10, 50, 0.6);
   backdrop-filter: blur(6px);
@@ -151,10 +189,21 @@ onMounted(() => {
 .nav-right {
   display: flex;
   align-items: center;
-  gap: 20px;
-  flex-shrink: 0;
+  gap: 12px;
+  min-width: 0;
   position: relative;
-  z-index: 1;
+  z-index: 2;
+}
+
+.nav-left {
+  justify-self: start;
+  flex-wrap: nowrap;
+  z-index: 4;
+}
+
+.nav-right {
+  justify-self: end;
+  z-index: 3;
 }
 
 
@@ -169,6 +218,21 @@ onMounted(() => {
   text-decoration: none;
   white-space: nowrap;
 }
+
+.nav-button {
+  appearance: none;
+  border: 0;
+  min-width: 52px;
+  height: 32px;
+  padding: 0 8px;
+  background: transparent;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
 .nav-item:hover {
   color: #ffd666;
   transform: scale(1.05);
@@ -236,8 +300,8 @@ onMounted(() => {
   display: none;
 }
 .nav-title-container {
-  flex: 0 0 auto;
-  width: clamp(560px, 44vw, 820px);
+  justify-self: center;
+  width: clamp(360px, 34vw, 680px);
   height: 44px;
   min-width: 0;
   overflow: hidden;
@@ -252,6 +316,9 @@ onMounted(() => {
   box-shadow: 0 0 12px rgba(0, 255, 255, 0.4);
   box-sizing: border-box;
   line-height: 1;
+  pointer-events: none;
+  position: relative;
+  z-index: 1;
 }
 
 .nav-title {
