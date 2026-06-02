@@ -86,7 +86,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref, computed, watch } from 'vue'
+import { onActivated, onMounted, ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElConfigProvider } from 'element-plus'
@@ -129,6 +129,10 @@ watch(locale, () => updateTime())
 onMounted(() => {
   updateTime()
   setInterval(updateTime, 60000)
+})
+
+onActivated(() => {
+  window.dispatchEvent(new Event('resize'))
 })
 </script>
 

@@ -19,6 +19,7 @@ const routes = [
     {
         path: '/',
         name: 'Manager',
+        meta: { keepAliveRoot: true },
         component: Manager,
         redirect: '/model',
         children: [

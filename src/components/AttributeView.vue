@@ -36,6 +36,70 @@
               <img v-for="url in componentInfo.latestMediaUrls" :key="url" :src="url" class="result-thumb" @click="previewImg = url" />
             </div>
           </div>
+
+          <!-- 构件级检测档案 -->
+          <div class="history-panel">
+            <div class="history-title">
+              <span>检测记录历史</span>
+              <em v-if="recordLoadTime">{{ recordLoadTime }} ms</em>
+            </div>
+            <div v-if="inspectionRecords.length === 0" class="history-empty">暂无历史记录</div>
+            <div v-for="record in inspectionRecords" :key="record.recordId" class="history-item">
+              <div class="history-head">
+                <span class="history-time">{{ record.createdAt || '-' }}</span>
+                <span class="history-verdict" :class="'status-' + record.verdict">{{ statusLabel(record.verdict) }}</span>
+              </div>
+              <div class="history-line">
+                <span>检测人</span>
+                <strong>{{ record.inspector || '-' }}</strong>
+              </div>
+              <div class="history-line">
+                <span>缺陷类型</span>
+                <strong>{{ formatList(record.defectTypes) || '-' }}</strong>
+              </div>
+              <div class="history-line">
+                <span>风险等级</span>
+                <strong>{{ riskLabel(record.riskLevel) || '无' }}</strong>
+              </div>
+              <div class="history-desc" v-if="record.description">{{ record.description }}</div>
+              <div class="last-result-imgs" v-if="parseList(record.mediaUrls).length">
+                <img v-for="url in parseList(record.mediaUrls)" :key="url" :src="url" class="result-thumb" @click="previewImg = url" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 现场数据轻量化实验对比 -->
+          <div class="experiment-panel" v-if="metricsSummary.length">
+            <div class="history-title">
+              <span>轻量化实验对比</span>
+            </div>
+            <table class="experiment-table">
+              <thead>
+                <tr>
+                  <th>模式</th>
+                  <th>样本</th>
+                  <th>上传大小</th>
+                  <th>压缩率</th>
+                  <th>上传耗时</th>
+                  <th>后端保存</th>
+                  <th>Web显示</th>
+                  <th>总耗时</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in metricsSummary" :key="item.experimentMode">
+                  <td>{{ modeLabel(item.experimentMode) }}</td>
+                  <td>{{ item.count }}</td>
+                  <td>{{ formatMetricBytes(item.avgCompressedSize) }}</td>
+                  <td>{{ formatMetricPercent(item.avgCompressionRatio) }}</td>
+                  <td>{{ formatMetricMs(item.avgUploadTime) }}</td>
+                  <td>{{ formatMetricMs(item.avgBackendSaveTime) }}</td>
+                  <td>{{ formatMetricMs(item.avgWebDisplayTime) }}</td>
+                  <td>{{ formatMetricMs(item.avgTotalTime) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <!-- 图片预览 -->
@@ -157,6 +221,9 @@ const componentInfo = ref({
   latestMediaUrls: [] as string[],
   latestInspectionTime: ''
 })
+const inspectionRecords = ref<any[]>([])
+const recordLoadTime = ref('')
+const metricsSummary = ref<any[]>([])
 
 const inspectTypeOptions = ['检查裂缝', '检查渗漏', '检查锈蚀', '检查设备故障', '拍摄照片', '复查历史缺陷']
 
@@ -207,6 +274,83 @@ const riskLabel = (r: string) => ({
   medium: '中风险',
   high:   '高风险'
 }[r] || r);
+
+const parseList = (value: any): string[] => {
+  if (!value) return [];
+  if (Array.isArray(value)) return value.filter(Boolean);
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+};
+
+const formatList = (value: any) => parseList(value).join('、');
+const modeLabel = (mode: string) => mode === 'original' ? '原图' : mode === 'compressed' ? '压缩图' : mode;
+const formatMetricMs = (value: any) => `${Number(value || 0).toFixed(1)} ms`;
+const formatMetricPercent = (value: any) => value ? `${(Number(value) * 100).toFixed(1)}%` : '0%';
+const formatMetricBytes = (bytes: any) => {
+  const value = Number(bytes || 0);
+  if (value < 1024) return `${value.toFixed(0)} B`;
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
+  return `${(value / 1024 / 1024).toFixed(2)} MB`;
+};
+const localRecordsKey = 'field-inspection-records';
+const normalizeGuid = (value: any) => String(value || '').trim().replace(/[{}]/g, '').toLowerCase();
+
+const getLocalInspectionRecords = (guid: string) => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(localRecordsKey) || '[]');
+    if (!Array.isArray(parsed)) return [];
+    const normalizedGuid = normalizeGuid(guid);
+
+    return parsed
+      .filter((record: any) => normalizeGuid(record.targetGuid || record.target_guid || record.guid) === normalizedGuid)
+      .sort((a: any, b: any) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  } catch {
+    return [];
+  }
+};
+
+const mergeInspectionRecords = (backendRecords: any[], guid: string) => {
+  const normalizedBackendRecords = backendRecords.map((record: any) => ({
+    ...record,
+    recordId: record.recordId ?? record.record_id,
+    taskId: record.taskId ?? record.task_id,
+    targetGuid: record.targetGuid ?? record.target_guid,
+    defectTypes: record.defectTypes ?? record.defect_types,
+    riskLevel: record.riskLevel ?? record.risk_level,
+    mediaUrls: record.mediaUrls ?? record.media_urls,
+    createdAt: record.createdAt ?? record.created_at
+  }));
+  const merged = [...getLocalInspectionRecords(guid), ...normalizedBackendRecords];
+  const seen = new Set<string>();
+
+  return merged.filter((record: any) => {
+    const key = String(record.recordId || `${record.taskId}-${record.targetGuid}-${record.createdAt}`);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
+const applyLocalLatestRecord = (guid: string) => {
+  const [latest] = getLocalInspectionRecords(guid);
+  if (!latest) return;
+
+  const text = latest.description || statusLabel(latest.verdict);
+  componentInfo.value = {
+    ...componentInfo.value,
+    guid: componentInfo.value.guid || guid,
+    status: latest.verdict || componentInfo.value.status,
+    riskLevel: latest.riskLevel || componentInfo.value.riskLevel,
+    latestResult: text,
+    latestResultText: text,
+    latestMediaUrls: parseList(latest.mediaUrls),
+    latestInspectionTime: latest.createdAt || componentInfo.value.latestInspectionTime
+  };
+};
 
 // 协调缓存服务实例（LRU缓存 + 批量合并请求 + 视锥预取）
 const cacheService = PropertyCacheService.getInstance(20000);
@@ -290,6 +434,55 @@ const fetchComponentInfo = async (guid: string) => {
   return null;
 };
 
+const fetchInspectionRecords = async (guid: string) => {
+  const startedAt = performance.now();
+  let loadedRecords: any[] = [];
+  try {
+    const res = await request.axiosInstance.get(`/api/component/${encodeURIComponent(guid)}/records`);
+    if (res.code === '200' && Array.isArray(res.data)) {
+      loadedRecords = mergeInspectionRecords(res.data, guid);
+    } else {
+      loadedRecords = mergeInspectionRecords([], guid);
+    }
+    inspectionRecords.value = loadedRecords;
+    applyLocalLatestRecord(guid);
+  } catch (e) {
+    console.warn('检测历史查询失败:', e);
+    loadedRecords = mergeInspectionRecords([], guid);
+    inspectionRecords.value = loadedRecords;
+    applyLocalLatestRecord(guid);
+  } finally {
+    await nextTick();
+    const webDisplayTime = Math.round(performance.now() - startedAt);
+    recordLoadTime.value = webDisplayTime.toFixed(1);
+    reportWebDisplayTime(guid, loadedRecords, webDisplayTime);
+  }
+};
+
+const reportWebDisplayTime = async (guid: string, records: any[], webDisplayTime: number) => {
+  const latest = records.find((record: any) => record.taskId || record.task_id);
+  if (!latest) return;
+  try {
+    await request.axiosInstance.post(`/api/component/${encodeURIComponent(guid)}/metrics/web-display-time`, {
+      taskId: latest.taskId ?? latest.task_id,
+      webDisplayTime
+    });
+    await fetchMetricsSummary(guid);
+  } catch (e) {
+    console.warn('Web显示耗时回写失败:', e);
+  }
+};
+
+const fetchMetricsSummary = async (guid: string) => {
+  try {
+    const res = await request.axiosInstance.get(`/api/component/${encodeURIComponent(guid)}/metrics/summary`);
+    metricsSummary.value = res.code === '200' && Array.isArray(res.data) ? res.data : [];
+  } catch (e) {
+    console.warn('轻量化指标汇总查询失败:', e);
+    metricsSummary.value = [];
+  }
+};
+
 /**
  * 将数据库返回的属性数据转换为UI展示格式
  */
@@ -368,7 +561,21 @@ const showElementData = async (element: ElementData | null, pickTime?: number) =
     m.deltaT = '--';
     m.cacheHit = null;
     // 清空状态面板
-    componentInfo.value = { guid: '', name: '', category: '', level: '', status: 'normal', riskLevel: 'none' };
+    componentInfo.value = {
+      guid: '',
+      name: '',
+      category: '',
+      level: '',
+      status: 'normal',
+      riskLevel: 'none',
+      latestResult: '',
+      latestResultText: '',
+      latestMediaUrls: [],
+      latestInspectionTime: ''
+    };
+    inspectionRecords.value = [];
+    recordLoadTime.value = '';
+    metricsSummary.value = [];
     return;
   }
 
@@ -392,6 +599,8 @@ const showElementData = async (element: ElementData | null, pickTime?: number) =
 
   // 状态信息独立请求，不阻塞属性渲染
   if (guid) {
+    fetchInspectionRecords(guid);
+    fetchMetricsSummary(guid);
     fetchComponentInfo(guid).then(info => {
       if (info) {
         const raw = info.statusInfo?.latestResult || '';
@@ -429,6 +638,7 @@ const showElementData = async (element: ElementData | null, pickTime?: number) =
           latestInspectionTime: ''
         };
       }
+      applyLocalLatestRecord(guid);
     });
   }
 
@@ -722,6 +932,103 @@ const showElementData = async (element: ElementData | null, pickTime?: number) =
   font-size: 11px;
   font-weight: bold;
   margin-bottom: 4px;
+}
+.history-panel {
+  margin-top: 10px;
+  padding: 8px;
+  background: rgba(0,20,50,0.5);
+  border: 1px solid rgba(0,207,255,0.25);
+  border-radius: 6px;
+}
+.experiment-panel {
+  margin-top: 10px;
+  padding: 8px;
+  background: rgba(0,20,50,0.5);
+  border: 1px solid rgba(0,207,255,0.25);
+  border-radius: 6px;
+  overflow-x: auto;
+}
+.experiment-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 10px;
+  color: #cceeff;
+}
+.experiment-table th,
+.experiment-table td {
+  padding: 4px 5px;
+  border-bottom: 1px solid rgba(0,207,255,0.14);
+  text-align: right;
+  white-space: nowrap;
+}
+.experiment-table th:first-child,
+.experiment-table td:first-child {
+  text-align: left;
+}
+.experiment-table th {
+  color: #88ccee;
+  font-weight: normal;
+}
+.history-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #00eaff;
+  font-size: 11px;
+  font-weight: bold;
+  margin-bottom: 6px;
+}
+.history-title em {
+  color: #88aacc;
+  font-style: normal;
+  font-weight: normal;
+}
+.history-empty {
+  color: #667;
+  font-size: 11px;
+  text-align: center;
+  padding: 12px 0;
+}
+.history-item {
+  border-top: 1px solid rgba(0,207,255,0.16);
+  padding: 8px 0;
+}
+.history-item:first-of-type {
+  border-top: 0;
+}
+.history-head,
+.history-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 5px;
+}
+.history-time,
+.history-line span {
+  color: #88aacc;
+  font-size: 10px;
+}
+.history-line strong {
+  color: #cceeff;
+  font-size: 11px;
+  font-weight: normal;
+  text-align: right;
+  word-break: break-all;
+}
+.history-verdict {
+  font-size: 10px;
+  padding: 1px 7px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.history-desc {
+  color: #cceeff;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 5px 0 6px;
+  word-break: break-all;
 }
 .last-result-time {
   color: #667;
